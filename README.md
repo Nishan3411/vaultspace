@@ -120,8 +120,8 @@ Everything below ran on an Apple M5 (10 cores, 16 GB) on 30 December 2026.
 
 | Command | What it does | Result |
 |---|---|---|
-| `make test-go` | `go vet` and Go tests with the race detector | 33 tests pass |
-| `make test-web` | Type check, then the client library against the real server binary | 62 tests pass |
+| `make test-go` | `go vet` and Go tests with the race detector | 36 tests pass |
+| `make test-web` | Type check, then the client library against the real server binary | 64 tests pass |
 | `make e2e` | Chromium against the built binary, through a proxy that records every request | 9 tests pass |
 
 What they show:
@@ -130,7 +130,7 @@ What they show:
 - **The server learns nothing it should not.** File contents, names, passwords, recovery keys and link secrets are searched for in every request, every file on disk and the server log, in several encodings. A positive control proves that the search finds planted text.
 - **Tampering fails closed.** Flipped bits, swapped chunks, truncation, an old version in place of a new one, exchanged names, false public keys and a rewritten log are all refused.
 - **Who may do what.** 58 routes are called in every role, 477 checks in total. A route without stated expectations fails the test.
-MUTATION
+- **The checks matter.** In a scratch copy I removed or weakened 30 security checks one at a time, 25 in the server and 5 in the client, and ran the tests. At first 11 changes went unnoticed. Seven were gaps in the tests, now closed. The other four are redundant: a neighbouring check already implies them.
 - **Second factors.** Authenticator codes with replay protection, recovery codes, and passkeys through Chromium's virtual authenticator. No physical security key has been tried.
 
 What encryption costs, from `make bench` (about 30 seconds). It runs the client library under Node against the server on the same machine, so there is no network in these numbers. Median of 5 runs with 64 MiB files, or as stated:

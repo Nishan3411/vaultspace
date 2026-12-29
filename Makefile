@@ -1,4 +1,4 @@
-.PHONY: build web server run test test-go test-web e2e clean
+.PHONY: build web server run test test-go test-web e2e bench clean
 
 build: web server
 
@@ -24,6 +24,9 @@ test-web:
 
 e2e: build
 	cd web && npm run e2e
+
+bench:
+	cd web && npm run bench
 
 clean:
 	rm -rf bin web/.next web/out

@@ -1,0 +1,35 @@
+# NOT YET BUILT OR TESTED: this file was written on a machine without Docker.
+# Settings come from a .env file next to this one; start from .env.example.
+services:
+  vaultspace:
+    build: .
+    image: vaultspace:local
+    restart: unless-stopped
+    # Published on the host's loopback only; put a TLS reverse proxy in front.
+    ports:
+      - "127.0.0.1:7350:7350"
+    environment:
+      VAULTSPACE_ADDR: 0.0.0.0:7350
+      VAULTSPACE_DATA_DIR: /data
+      VAULTSPACE_PUBLIC_ORIGIN: ${VAULTSPACE_PUBLIC_ORIGIN:-http://localhost:7350}
+      VAULTSPACE_QUOTA_BYTES: ${VAULTSPACE_QUOTA_BYTES:-}
+      VAULTSPACE_SESSION_HOURS: ${VAULTSPACE_SESSION_HOURS:-}
+      VAULTSPACE_SESSION_IDLE_HOURS: ${VAULTSPACE_SESSION_IDLE_HOURS:-}
+      VAULTSPACE_OPEN_REGISTRATION: ${VAULTSPACE_OPEN_REGISTRATION:-}
+      VAULTSPACE_TRUST_PROXY: ${VAULTSPACE_TRUST_PROXY:-}
+      VAULTSPACE_SERVER_KEY: ${VAULTSPACE_SERVER_KEY:-}
+      SENTINELX_URL: ${SENTINELX_URL:-}
+      SENTINELX_TOKEN: ${SENTINELX_TOKEN:-}
+    volumes:
+      - vaultspace-data:/data
+    read_only: true
+    # SQLite may spill large sorts to a temporary file.
+    tmpfs:
+      - /tmp
+    cap_drop: [ALL]
+    security_opt:
+      - no-new-privileges:true
+    stop_grace_period: 30s
+
+volumes:
+  vaultspace-data:

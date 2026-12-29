@@ -175,6 +175,12 @@ describe("file chunks", () => {
     expect(() => new ChunkCipher(key, newId(), content, 1).decrypt(0, box)).toThrow(IntegrityError);
     expect(() => new ChunkCipher(key, file, newId(), 1).decrypt(0, box)).toThrow(IntegrityError);
   });
+
+  it("does not let someone who holds the content key replace a chunk under the author's signature", async () => {
+    const s = await seal(sampleBytes(100), me());
+    const forged = new ChunkCipher(s.key, s.m.file, s.m.content, 1).encrypt(0, sampleBytes(100, 9)); // decrypts fine
+    await expect(unseal(s, [forged])).rejects.toThrow(/do not match the signed manifest/);
+  });
 });
 
 describe("version history", () => {
@@ -203,6 +209,12 @@ describe("version history", () => {
     await expect(verifyHistory(newId(), [a, b, c])).rejects.toThrow(/different file/);
     const edited = { ...b, manifest: b.manifest.replace('"chunkCount":1', '"chunkCount":2') };
     await expect(verifyHistory(file, [a, edited, c])).rejects.toThrow(/signature/);
+  });
+
+  it("rejects a history spliced from two that were both really signed", async () => {
+    const { file, author, versions: [a, b] } = await chain(2);
+    const other = await seal(sampleBytes(10, 77), author, { file, number: 1 });
+    await expect(verifyHistory(file, [{ ...other.signed, author: a.author }, b])).rejects.toThrow(/does not follow/);
   });
 
   it("rejects a manifest signed by someone other than its named author", async () => {

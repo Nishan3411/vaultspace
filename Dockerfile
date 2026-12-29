@@ -1,4 +1,4 @@
-# NOT YET BUILT OR TESTED: this file was written on a machine without Docker.
+# Built and run once with Docker 29.5 on linux/arm64 (Colima), 30 December 2026.
 # Base images are pinned by digest; the digests were read from the registries on 2026-12-30.
 
 FROM node:26.15.0-alpine@sha256:df75aada7d777a1df91caffb68473c444bd6c9704280d878e6d66b4f638a58d3 AS web

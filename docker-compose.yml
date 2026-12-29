@@ -1,4 +1,4 @@
-# NOT YET BUILT OR TESTED: this file was written on a machine without Docker.
+# Built and run once with Docker 29.5 on linux/arm64 (Colima), 30 December 2026.
 # Settings come from a .env file next to this one; start from .env.example.
 services:
   vaultspace:

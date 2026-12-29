@@ -21,7 +21,7 @@ make build
 
 ## Run it in a container
 
-> **Not yet built or tested.** The `Dockerfile` and `docker-compose.yml` were written on a machine without Docker. Expect to fix something the first time.
+> Built and run once on linux/arm64: the page loads, the health check passes, and it restarts and stops cleanly. The browser tests have not been run against the container, and linux/amd64 has not been tried.
 
 ```sh
 cp .env.example .env      # then edit it

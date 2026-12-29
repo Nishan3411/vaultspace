@@ -71,7 +71,7 @@ flowchart LR
 You need Go 1.27, Node 26 and `make`.
 
 ```sh
-git clone <this repository> vaultspace
+git clone https://github.com/Nishan3411/vaultspace.git
 cd vaultspace
 make build
 ./bin/vaultspace
@@ -79,7 +79,7 @@ make build
 
 Open <http://localhost:7350> and create an account. Use `localhost`, not `127.0.0.1`: passkeys and the cross-site check are tied to that name. Data goes to `./data`. Settings are environment variables, listed in [`.env.example`](.env.example).
 
-A `Dockerfile` and `docker-compose.yml` are included but **have not been built or tested yet**. [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md) covers containers, TLS, backups and upgrades.
+A `Dockerfile` and `docker-compose.yml` are included. They were built and run on linux/arm64 (page, health check, restart, clean stop); the browser tests have not been run against the container. [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md) covers containers, TLS, backups and upgrades.
 
 ## Using it from the command line
 

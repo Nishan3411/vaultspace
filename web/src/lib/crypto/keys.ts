@@ -107,7 +107,7 @@ function unbase32(s: string): Bytes {
 }
 
 function recoveryCheck(secret: Uint8Array): string {
-  return base32(sodium.crypto_generichash(16, concat(utf8("vaultspace/recovery-check/v1"), secret))).slice(0, CHECK_CHARS);
+  return base32(sodium.crypto_generichash(16, concat(utf8("vaultspace/recovery-check/v1"), secret), null)).slice(0, CHECK_CHARS);
 }
 
 export function newRecoverySecret(): Bytes {
@@ -130,7 +130,7 @@ export function parseRecoveryKey(text: string): Bytes {
 }
 
 export function recoveryKeys(secret: Uint8Array): DerivedKeys {
-  const master = own(sodium.crypto_generichash(32, concat(utf8("vaultspace/recovery/v1"), secret)));
+  const master = own(sodium.crypto_generichash(32, concat(utf8("vaultspace/recovery/v1"), secret), null));
   return { authSecret: b64(subkey(master, 1, "vs-recov")), kek: subkey(master, 2, "vs-recov") };
 }
 
@@ -190,6 +190,7 @@ export function fingerprint(p: PublicIdentity): string {
   const digest = sodium.crypto_generichash(
     60,
     aad("fingerprint", p.id, p.email.trim().toLowerCase(), p.signPublic, p.boxPublic),
+    null,
   );
   const groups: string[] = [];
   for (let i = 0; i < 12; i++) {

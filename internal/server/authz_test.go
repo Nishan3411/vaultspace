@@ -461,3 +461,67 @@ func TestAccountDataIsIsolated(t *testing.T) {
 		}
 	}
 }
+
+// The matrix gives each person one role everywhere. These cases mix them.
+func TestMixedRolesOnNestedFolders(t *testing.T) {
+	w := newWorld(t)
+	alice, bob := w.register("alice@example.com"), w.register("bob@example.com")
+	outer := alice.folder(alice.root)
+	inner := alice.folder(outer)
+	file := alice.upload(inner)
+	alice.share(outer, bob, "viewer")
+	alice.share(inner, bob, "editor")
+
+	to := func(parent string) obj { return obj{"parentId": parent, "parentKeyGen": 1, "wrappedKey": wrapped()} }
+	bob.must(204, "POST", "/api/nodes/"+file.id+"/rename", obj{"encName": encName(), "keyGen": 1}) // editor inside
+	bob.must(403, "POST", "/api/nodes/"+file.id+"/move", to(outer))                                // viewer at the destination
+	bob.must(403, "POST", "/api/nodes/"+inner+"/trash", obj{})                                     // viewer of the folder it sits in
+	bob.must(403, "POST", "/api/nodes/"+inner+"/move", to(outer))
+	bob.must(403, "POST", "/api/folders", bob.folderBody(newUUID(), outer))
+	bob.must(204, "POST", "/api/nodes/"+file.id+"/trash", obj{})
+}
+
+func TestLosingAccessDuringAnUpload(t *testing.T) {
+	w := newWorld(t)
+	alice, bob := w.register("alice@example.com"), w.register("bob@example.com")
+	folder := alice.folder(alice.root)
+	file := alice.upload(folder)
+	alice.share(folder, bob, "editor")
+	prev := sha256Hex([]byte(file.text))
+	newID, newFile := bob.open(newUUID(), folder)
+	verID, version := bob.open(file.id, "")
+	finish := func(want int) {
+		t.Helper()
+		bob.must(want, "POST", "/api/uploads/"+newID+"/complete", bob.completeBody(newFile, 1, ""))
+		bob.must(want, "POST", "/api/uploads/"+verID+"/complete", bob.completeBody(version, 2, prev))
+	}
+	alice.share(folder, bob, "viewer")
+	finish(403)
+	alice.must(204, "DELETE", "/api/nodes/"+folder+"/grants/"+bob.id, nil)
+	finish(404)
+	alice.share(folder, bob, "editor") // the requests were valid all along
+	finish(200)
+}
+
+func TestGuestsLoseSightOfTrashedItems(t *testing.T) {
+	w := newWorld(t)
+	alice, bob := w.register("alice@example.com"), w.register("bob@example.com")
+	folder := alice.folder(alice.root)
+	file := alice.upload(folder)
+	alice.share(folder, bob, "editor")
+	paths := []string{"/api/nodes/" + folder, "/api/nodes/" + file.id, "/api/files/" + file.id + "/contents/" + file.content + "/chunks/0"}
+	look := func(a *actor, want int) {
+		t.Helper()
+		for _, p := range paths {
+			if got, _ := a.do("GET", p, nil); got != want {
+				t.Errorf("GET %s: %d, want %d", p, got, want)
+			}
+		}
+	}
+	look(bob, 200)
+	alice.must(204, "POST", "/api/nodes/"+folder+"/trash", obj{}) // the file is in the trash through its folder
+	look(bob, 404)
+	look(alice, 200)
+	alice.must(204, "POST", "/api/nodes/"+folder+"/restore", obj{"to": nil})
+	look(bob, 200)
+}

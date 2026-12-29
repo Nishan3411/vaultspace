@@ -483,13 +483,16 @@ describe("share links", () => {
     await denied(ReceivedLink.open(visit(), frag(url)), 410);
   });
 
-  it("limits password guessing", async () => {
+  it("limits password guessing and shows it to the owner", async () => {
     const id = await put(alice.vault, "guess.txt", "x");
     const linkId = (await alice.vault.createLink(id, server.origin, { days: 1, password: "pw", kdf: FAST_KDF })).split("#")[1].slice(0, 36);
     const codes = [];
     for (let i = 0; i < 12; i++) codes.push(await visit().linkOpen(linkId, b64(randomBytes(32))).catch((e: ApiError) => e.status));
     expect(codes.slice(0, 10)).toEqual(Array(10).fill(403));
     expect(codes.slice(10)).toEqual([429, 429]);
+    const failures = (await alice.vault.audit()).rows.map((r) => JSON.parse(r.payload) as Record<string, unknown>).filter((e) => e.action === "link.open" && e.target === id);
+    expect(failures).toHaveLength(10); // one per guess that was checked, none for the ones turned away
+    expect(failures[0]).toMatchObject({ outcome: "failure", actor: `link:${linkId}`, target: id });
   });
 });
 

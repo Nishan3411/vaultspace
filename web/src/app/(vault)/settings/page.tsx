@@ -79,7 +79,7 @@ function SecondFactor() {
           {!on && <Notice kind="warn"><p>Only your password protects your sign-in. Add a passkey or an authenticator app.</p></Notice>}
           <ul className="divided">
             {data.passkeys.map((p) => (
-              <li key={p.id} className="row between"><span className="row grow"><FingerprintIcon size={20} aria-hidden /><span>{p.name}<br /><span className="small soft">Passkey, {p.lastUsed ? `last used ${formatWhen(p.lastUsed)}` : "not used yet"}</span></span></span>
+              <li key={p.id} className="row between"><span className="row grow"><FingerprintIcon size={20} aria-hidden /><span>{p.name}<br /><span className="small soft">Passkey, {p.lastUsed ? `last used: ${formatWhen(p.lastUsed)}` : "not used yet"}</span></span></span>
                 <Button className="small" aria-label={`Remove passkey ${p.name}`} onClick={() => setStep({ is: "passkey-off", id: p.id, name: p.name })}>Remove</Button></li>
             ))}
             <li className="row between"><span className="row grow"><Smartphone size={20} aria-hidden /><span>Authenticator app<br /><span className="small soft">{data.totp ? "On" : "Off"}</span></span></span>
@@ -155,7 +155,7 @@ function Devices() {
         <>
           <ul className="divided">
             {data.map((d) => (
-              <li key={d.id} className="row between"><span className="row grow"><Laptop size={20} aria-hidden /><span>{browserName(d.userAgent)} {d.current && <span className="tag good">This device</span>}<br /><span className="small soft">{d.ip}, active {formatWhen(d.lastSeen)}</span></span></span>
+              <li key={d.id} className="row between"><span className="row grow"><Laptop size={20} aria-hidden /><span>{browserName(d.userAgent)} {d.current && <span className="tag good">This device</span>}<br /><span className="small soft">{d.ip}, last active: {formatWhen(d.lastSeen)}</span></span></span>
                 {!d.current && <Button className="small" aria-label={`Sign out ${browserName(d.userAgent)}`} onClick={() => void api.revokeDevice(d.id).then(() => { toast.say("Device signed out"); reload(); }, toast.fail)}>Sign out</Button>}</li>
             ))}
           </ul>

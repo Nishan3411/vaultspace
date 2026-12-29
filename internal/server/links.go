@@ -216,6 +216,13 @@ func (s *Server) linkAuth(w http.ResponseWriter, r *http.Request) (*liveLink, er
 	}
 	if !authn.Equal(authn.HashToken(in.AuthSecret), l.authHash) {
 		if l.salt != "" {
+			// The owner should see guessing. The limiter above bounds how many events this can add.
+			e := s.event(r, nil, "link.open", l.nodeID, map[string]string{"link": l.id})
+			e.Actor, e.Outcome = "link:"+l.id, "failure"
+			ctx := context.WithoutCancel(r.Context()) // hanging up must not avoid the entry
+			if err := s.tx(ctx, func(tx *txn) error { return s.record(ctx, tx, e, l.ownerID) }); err != nil {
+				return nil, err
+			}
 			return nil, fail(http.StatusForbidden, "bad_password", "That password does not open this link.")
 		}
 		return nil, fail(http.StatusForbidden, "bad_link", "This link is incomplete or was changed.")

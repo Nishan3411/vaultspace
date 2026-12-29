@@ -24,16 +24,16 @@ function describe(e: Event, name: (id?: string) => string): string {
   const d = e.detail ?? {}, it = name(e.target);
   const what: Record<string, string> = {
     "account.create": "Account created", "account.password": "Password changed", "account.recovery_key": "Recovery key replaced", "account.recover": "Account recovered with the recovery key",
-    "auth.login": `Signed in with ${(d.method ?? "").replaceAll("+", " and ").replaceAll("-", " ")}`, "auth.logout": "Signed out", "auth.mfa": `Second step with ${d.method}`, "auth.reauth": "Password check for a security change",
+    "auth.login": d.method === "registration" ? "First sign-in, right after registering" : `Signed in with ${(d.method ?? "").replaceAll("+", " and ").replaceAll("-", " ")}`, "auth.logout": "Signed out", "auth.mfa": `Second step with ${d.method}`, "auth.reauth": "Password check for a security change",
     "device.revoke": "Device signed out", "device.revoke_others": `${d.count} other devices signed out`,
     "mfa.enable": `Second factor added: ${d.method}`, "mfa.disable": `Second factor removed: ${d.method}`, "mfa.recovery_codes": "New recovery codes made",
     "folder.create": `Folder ${it} created`, "file.create": `${it} uploaded`, "version.create": `${it}: version ${d.version} saved`, "version.restore": `${it}: older version restored as version ${d.version}`, "file.read": `${it} downloaded`,
     "item.rename": `${it} renamed`, "item.move": `${it} moved`, "item.trash": `${it} moved to the trash`, "item.restore": `${it} restored`, "item.delete": `${it} deleted for good`,
     "share.grant": `${it} shared with ${d.with} (${d.role})`, "share.revoke": `${it} no longer shared with ${d.with}`, "keys.rotate": `Keys replaced for ${it}${Number(d.items) > 1 ? ` and ${Number(d.items) - 1} more` : ""}`,
-    "link.create": `Link to ${it} created`, "link.revoke": `Link to ${it} revoked`, "link.download": `${it} downloaded through a link`,
+    "link.create": `Link to ${it} created`, "link.revoke": `Link to ${it} revoked`, "link.download": `${it} downloaded through a link`, "link.open": `Link password for ${it}`,
   };
   const text = what[e.action] ?? e.action;
-  return e.outcome === "failure" ? `Failed: ${text[0].toLowerCase()}${text.slice(1)}` : text;
+  return e.outcome === "failure" ? `Failed: ${text}` : text;
 }
 
 const DAYS = 14;
@@ -112,7 +112,7 @@ export default function ActivityPage() {
   const figures: [string, number][] = [
     ["Failed attempts, 7 days", week.filter((e) => e.outcome === "failure").length],
     ["Sign-ins, 7 days", week.filter((e) => e.action === "auth.login" && e.outcome === "success").length],
-    ["Shares changed, 7 days", week.filter((e) => groupOf(e.action) === "sharing" && e.action !== "link.download").length],
+    ["Shares changed, 7 days", week.filter((e) => groupOf(e.action) === "sharing" && !["link.download", "link.open"].includes(e.action)).length],
     ["Downloads, 7 days", week.filter((e) => e.action === "file.read" || e.action === "link.download").length],
   ];
   return (
@@ -134,7 +134,7 @@ export default function ActivityPage() {
             <tbody>
               {list.slice(0, shown).map((e) => (
                 <tr key={e.seq}>
-                  <td><span className="name-cell">{e.outcome === "failure" && <span className="tag bad">Failed</span>}<span className="wrap">{describe(e, name).replace(/^Failed: (.)/, (_, c: string) => c.toUpperCase())}</span></span></td>
+                  <td><span className="name-cell">{e.outcome === "failure" && <span className="tag bad">Failed</span>}<span className="wrap">{describe(e, name).replace(/^Failed: /, "")}</span></span></td>
                   <td className="meta">{e.actor.startsWith("link:") ? "Someone with the link" : e.actor === vault.me.email ? "You" : e.actor}</td>
                   <td className="meta mono">{e.ip}</td>
                   <td className="when meta">{formatWhen(e.at)}</td>

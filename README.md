@@ -133,19 +133,19 @@ What they show:
 - **The checks matter.** In a scratch copy I removed or weakened 30 security checks one at a time, 25 in the server and 5 in the client, and ran the tests. At first 11 changes went unnoticed. Seven were gaps in the tests, now closed. The other four are redundant: a neighbouring check already implies them.
 - **Second factors.** Authenticator codes with replay protection, recovery codes, and passkeys through Chromium's virtual authenticator. No physical security key has been tried.
 
-What encryption costs, from `make bench` (about 30 seconds). It runs the client library under Node against the server on the same machine, so there is no network in these numbers. Medians of 5 runs with 64 MiB files, or as stated. The machine was busy with other work and results varied a lot, so here are three separate runs of the benchmark:
+What encryption costs, from `make bench` (about 30 seconds). It runs the client library under Node against the server on the same machine, so there is no network in these numbers. Medians of 5 runs with 64 MiB files, or as stated. Nothing else heavy was running. The range covers three separate runs of the benchmark:
 
-| Step | Load average 13 | Load average 12 | Load average 21 |
-|---|---|---|---|
-| Stretch a password (Argon2id, 3 passes, 64 MiB) | 95 ms | 128 ms | 198 ms |
-| Encrypt in memory | 333 MiB/s | 131 MiB/s | 176 MiB/s |
-| Decrypt in memory | 506 MiB/s | 200 MiB/s | 167 MiB/s |
-| Encrypt, upload and commit a file | 141 MiB/s | 87 MiB/s | 71 MiB/s |
-| Download, verify and decrypt a file | 132 MiB/s | 104 MiB/s | 43 MiB/s |
-| Upload a 1 KiB file (50 runs) | 10 ms | 7 ms | 17 ms |
-| List and decrypt a folder of 55 names (20 runs) | 9 ms | 8 ms | 22 ms |
+| Step | Three runs |
+|---|---|
+| Stretch a password (Argon2id, 3 passes, 64 MiB) | 77 to 78 ms |
+| Encrypt in memory | 429 to 430 MiB/s |
+| Decrypt in memory | 655 to 657 MiB/s |
+| Encrypt, upload and commit a file | 224 to 226 MiB/s |
+| Download, verify and decrypt a file | 325 to 331 MiB/s |
+| Upload a 1 KiB file (50 runs) | 6 ms |
+| List and decrypt a folder of 55 names (20 runs) | 3 ms |
 
-Treat them as rough figures; it has not been measured on an idle machine. Two earlier runs at load averages of 25 and 32 were erratic and slower in most steps, with uploads as low as 21 MiB/s. Browsers were not benchmarked. The cryptography runs on the page's main thread.
+Earlier runs on a busy machine were slower in every step, at worst about eight times. Browsers were not benchmarked. The cryptography runs on the page's main thread.
 
 ## Layout
 

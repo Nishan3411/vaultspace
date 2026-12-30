@@ -98,7 +98,7 @@ Database migrations run at start, in order, each in a transaction. There is no w
 
 - `GET /healthz` answers `200 {"status":"ok"}` when the database responds. `./bin/vaultspace healthcheck` does the same request and sets the exit code.
 - Logs are lines on standard error with method, path, status and duration. Paths contain random ids only; query strings and bodies are not logged.
-- To send audit events to a SentinelX collector, set `SENTINELX_URL` and `SENTINELX_TOKEN`. Delivery is best effort: a dead collector never blocks file access, and events that cannot be delivered are counted in the log. This has been tested against a fake receiver, not a real SentinelX.
+- To send audit events to a SentinelX collector, set `SENTINELX_URL` and `SENTINELX_TOKEN`. Delivery is best effort: a dead collector never blocks file access, and events that cannot be delivered are counted in the log. The tests use a fake receiver; sign-ins were also forwarded once to a real SentinelX.
 
 ## Limits to plan for
 

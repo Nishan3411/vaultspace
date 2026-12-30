@@ -36,7 +36,7 @@ It also sees metadata: email addresses, file sizes, times, the shape of the fold
 - **Versions** with history, restore and an integrity check.
 - **Sign-in** with a password that never leaves the browser, authenticator app, passkeys and one-time recovery codes. Devices can be signed out one by one.
 - **Recovery key**, made in the browser. Without it and the password, the files are gone.
-- **Activity log** as a hash chain that the browser verifies on every visit. Events can be forwarded to a SentinelX collector (off by default; tested against a fake receiver).
+- **Activity log** as a hash chain that the browser verifies on every visit. Events can be forwarded to a SentinelX collector (off by default; the tests use a fake receiver, and it was run once against a real SentinelX).
 
 | | |
 |---|---|

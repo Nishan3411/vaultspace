@@ -1,0 +1,66 @@
+[
+ {
+  "name": "Flat",
+  "kind": "folder",
+  "size": 0,
+  "sealed": "2IxWvVk9Ewwxsl8T5Zbtlsm78esJzNwa6YQAR8m_wFPzKG4ZQ5FcRJu_KqIBlUduUwEPBFMvbtzcD6WJIh9mcWzEA_bb6k-s",
+  "bytes": 0,
+  "when": "28 Dec"
+ },
+ {
+  "name": "Papers",
+  "kind": "folder",
+  "size": 0,
+  "sealed": "yLqVA5Dkq7kNIeiOlro-1Hx8BmX0LMfnwDenNboQxdDhZCajqinA5k__9pV55ZXzzYCcFF0Ko8T5pa3skZBJsvaI6UcsXka8",
+  "bytes": 0,
+  "when": "19 Dec"
+ },
+ {
+  "name": "Coast 03.png",
+  "kind": "file",
+  "size": 143771,
+  "sealed": "8iyHnsj8m16lv5VxItvAwbzw4sBQ_d-4LX_knogplECYEXkrbHwVs24W68fo7lsa4yCNKCTPHmLaR-1284muMNoMRdBfiijn",
+  "bytes": 143811,
+  "when": "26 Nov"
+ },
+ {
+  "name": "Household budget.csv",
+  "kind": "file",
+  "size": 264,
+  "sealed": "CHLOA6dI22u9EifmAfEpXfj7CA88OMqyME0HgVoZK8-Ro8qeJOou6fG7ncru5y4zNrPfbo9XYJ15SqtQUxYzqfTHQO8Gf3yB",
+  "bytes": 304,
+  "when": "28 Dec"
+ },
+ {
+  "name": "Rental agreement (sample).pdf",
+  "kind": "file",
+  "size": 886,
+  "sealed": "9KPlgrLyWGf1YUFj-59R2-2zts6oSOTa6JiPQmGLEGmHKO-kItQzUDPtSTznGAeNF9q2aL1tW18M6dEgQKSmlnnRg_sGSLH-",
+  "bytes": 926,
+  "when": "24 Jul"
+ },
+ {
+  "name": "Interview, part 1.mp3",
+  "kind": "file",
+  "size": 3400000,
+  "sealed": "062nq3H1lu-xf66U5LAvGnN5LnFjEGMG1M3U0tHnueZBIdNyreJ_1B9Bwjp2HFHJ_1rkXfz3kCVU0TjxZHSAxIwIzRV5SdKz",
+  "bytes": 3400160,
+  "when": "22 Oct"
+ },
+ {
+  "name": "Tax notes.md",
+  "kind": "file",
+  "size": 108,
+  "sealed": "7KPHtnKzWW8PBa-sl3R_B-7TkxLWIFFgsl7k5gZ2qEfF0qySFkLPu8MdexheAA46wzGhIWakr5KeNQKEaIVZ7wVM8pEmr3IV",
+  "bytes": 148,
+  "when": "19 Dec"
+ },
+ {
+  "name": "Certificates.zip",
+  "kind": "file",
+  "size": 1900000,
+  "sealed": "mxGcbiXKqgPal7TMru31wGbQNkf3WsinVR6Jdea_W5J0V8GHKtNd8Pgs_12w1NUZNUxf74oFVGdHKj3EpvjhaTK96w9ZZMux",
+  "bytes": 1900080,
+  "when": "6 Mar"
+ }
+]

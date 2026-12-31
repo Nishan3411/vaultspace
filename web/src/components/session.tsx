@@ -3,6 +3,8 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { Api, ApiError, type SessionInfo } from "@/lib/api";
 import { BrowserMemory, IdbChunkCache } from "@/lib/memory";
+import { usePrefs } from "@/lib/prefs";
+import { dropThumbs } from "@/lib/thumbs";
 import { unlock as unlockVault, type Vault, type VaultOptions } from "@/lib/vault";
 
 /**
@@ -23,6 +25,8 @@ interface SessionApi {
   lock(): void;
   signOut(): Promise<void>;
   refresh(): Promise<void>;
+  /** Time of the last sign of life; the keys are wiped a set number of minutes later. */
+  awake: { current: number };
 }
 
 const Ctx = createContext<SessionApi | null>(null);
@@ -40,8 +44,6 @@ export function useVault(): Vault {
   return vault;
 }
 
-const IDLE_LOCK_MS = 15 * 60 * 1000;
-
 export function SessionProvider({ children }: { children: ReactNode }) {
   const [api] = useState(() => new Api());
   const [options] = useState<VaultOptions>(() => ({ memory: new BrowserMemory(), cache: new IdbChunkCache() }));
@@ -49,10 +51,13 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   const [info, setInfo] = useState<SessionInfo | null>(null);
   const [vault, setVault] = useState<Vault | null>(null);
   const current = useRef<Vault | null>(null);
+  const awake = useRef(0);
+  const { idle } = usePrefs();
 
   const drop = useCallback((to: Status) => {
     current.current?.lock();
     current.current = null;
+    dropThumbs();
     setVault(null);
     setStatus(to);
   }, []);
@@ -95,21 +100,23 @@ export function SessionProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     if (status !== "open") return;
-    let timer = setTimeout(lock, IDLE_LOCK_MS);
-    const wake = () => {
-      clearTimeout(timer);
-      timer = setTimeout(lock, IDLE_LOCK_MS);
-    };
+    // Compared with the clock, not counted by a timer: a laptop that slept for an hour locks when it wakes.
+    const wake = () => { awake.current = Date.now(); };
+    const look = () => { if (Date.now() - awake.current >= idle * 60_000) lock(); };
+    wake();
+    const timer = setInterval(look, 5000);
     const events = ["pointerdown", "keydown", "scroll"] as const;
-    for (const e of events) addEventListener(e, wake, { passive: true });
+    for (const e of events) addEventListener(e, wake, { passive: true, capture: true });
+    document.addEventListener("visibilitychange", look);
     return () => {
-      clearTimeout(timer);
-      for (const e of events) removeEventListener(e, wake);
+      clearInterval(timer);
+      for (const e of events) removeEventListener(e, wake, { capture: true });
+      document.removeEventListener("visibilitychange", look);
     };
-  }, [status, lock]);
+  }, [status, lock, idle]);
 
   const value = useMemo(
-    () => ({ status, api, info, vault, options, open, unlock, lock, signOut, refresh }),
+    () => ({ status, api, info, vault, options, open, unlock, lock, signOut, refresh, awake }),
     [status, api, info, vault, options, open, unlock, lock, signOut, refresh],
   );
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;

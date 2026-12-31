@@ -1,0 +1,37 @@
+*, *::before, *::after { box-sizing: border-box; }
+* { margin: 0; }
+html { -webkit-text-size-adjust: 100%; }
+body { background: var(--page); color: var(--ink); font: 450 var(--t-m)/1.5 var(--sans); min-height: 100dvh; -webkit-font-smoothing: antialiased; }
+h1, h2, h3 { font-weight: 600; line-height: 1.2; text-wrap: balance; }
+h1 { font: 500 var(--t-2xl)/1.05 var(--display); letter-spacing: -0.018em; }
+h2 { font-size: var(--t-l); letter-spacing: -0.01em; }
+h3 { font-size: var(--t-m); }
+p { text-wrap: pretty; }
+a { color: inherit; }
+ul, ol { padding: 0; list-style: none; }
+img, svg, canvas, video { display: block; max-width: 100%; }
+button, input, select, textarea { font: inherit; color: inherit; }
+button { cursor: pointer; }
+table { border-collapse: collapse; width: 100%; }
+hr { border: 0; border-top: 1px solid var(--line); }
+fieldset { border: 0; padding: 0; min-width: 0; }
+dl, dd { margin: 0; }
+strong, b { font-weight: 650; }
+:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+::selection { background: var(--key-soft); color: var(--ink); }
+[hidden] { display: none !important; }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.num { font-variant-numeric: tabular-nums; }
+.mono { font-family: var(--mono); font-size: 0.92em; }
+.soft { color: var(--ink-2); }
+.small { font-size: var(--t-s); line-height: 1.45; }
+.wrap { overflow-wrap: anywhere; }
+.cut { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.row { display: flex; align-items: center; gap: var(--s2); flex-wrap: wrap; min-width: 0; }
+.row.tight { flex-wrap: nowrap; }
+.row.between { justify-content: space-between; }
+.row.end { justify-content: flex-end; }
+.grow { flex: 1; min-width: 0; }
+.stack { display: grid; gap: var(--s4); grid-template-columns: minmax(0, 1fr); }
+.stack.close { gap: var(--s2); }
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; } }

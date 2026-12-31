@@ -107,7 +107,8 @@ export class World {
     await expect(page.getByRole("button", { name: "Open my vault" })).toBeDisabled();
     await page.getByRole("checkbox").check();
     await page.getByRole("button", { name: "Open my vault" }).click();
-    await expect(page).toHaveURL(/\/drive$/);
+    await expect(page).toHaveURL(/\/home$/);
+    await go(page, "Files");
     return { page, context, recoveryKey };
   }
 }
@@ -118,6 +119,19 @@ export async function signIn(page: Page, email: string, password = PASSWORD): Pr
   await page.getByLabel("Password", { exact: true }).fill(password);
   await page.getByRole("button", { name: "Sign in", exact: true }).click();
 }
+
+/** Follows a link of the main menu, which is behind a button on small screens. */
+export async function go(page: Page, name: string): Promise<void> {
+  const menu = page.getByRole("button", { name: "Menu", exact: true });
+  if (await menu.isVisible()) await menu.click();
+  await page.getByRole("navigation", { name: "Main" }).getByRole("link", { name, exact: true }).click();
+  await expect(page.getByRole("main").getByRole("heading", { level: 1 })).toBeVisible();
+}
+
+/** The name of a file in a list. */
+export const listed = (page: Page, name: string) => page.getByRole("table").getByRole("link", { name, exact: true });
+
+export const save = (page: Page, name: string) => downloadBytes(page, () => action(page, name, "Download"));
 
 export async function action(page: Page, item: string, name: string): Promise<void> {
   await page.getByRole("button", { name: `Actions for ${item}` }).click();

@@ -19,6 +19,19 @@ make build
 
 `Ctrl-C` or `SIGTERM` stops it cleanly: requests in progress get up to 20 seconds to finish. All state is in the data directory. A test uploads a file, stops the server with `SIGTERM`, starts it again, and checks that the session, the file, its name and the activity log are intact.
 
+To look around with made-up data, run `make demo`. It starts a second server on port 7354 with its own temporary data, prints how to sign in, and deletes everything when you stop it.
+
+## The public site
+
+`site/` is a static site and separate from the application. It needs no server of its own.
+
+```sh
+make site                                   # installs, builds and checks; result in site/out
+cd site && SITE_BASE=/vaultspace npm run build   # if it will live below a path
+```
+
+It uses components and the crypto code of `web/`, so both folders need their packages. The site has not been deployed anywhere yet.
+
 ## Run it in a container
 
 > Built and run once on linux/arm64: the page loads, the health check passes, and it restarts and stops cleanly. The browser tests have not been run against the container, and linux/amd64 has not been tried.

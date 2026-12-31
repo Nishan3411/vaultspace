@@ -138,6 +138,7 @@ var matrix = map[string][]check{
 	"GET /api/devices":     {{want: anyone200, req: fixed("/api/devices")}},
 	"GET /api/audit":       {{want: anyone200, req: fixed("/api/audit")}},
 	"GET /api/trash":       {{want: anyone200, req: fixed("/api/trash")}},
+	"GET /api/index":       {{want: anyone200, req: fixed("/api/index")}},
 	"GET /api/uploads":     {{want: anyone200, req: fixed("/api/uploads")}},
 	"GET /api/shared":      {{want: anyone200, req: fixed("/api/shared")}},
 	"GET /api/links":       {{want: anyone200, req: fixed("/api/links")}},

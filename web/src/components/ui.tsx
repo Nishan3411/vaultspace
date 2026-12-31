@@ -7,7 +7,7 @@ import { messageOf, useToast } from "./toast";
 export function Button({ busy, icon, children, className = "", ...p }: ComponentProps<"button"> & { busy?: boolean; icon?: ReactNode }) {
   return (
     <button type="button" {...p} className={`btn ${className}`} disabled={p.disabled || busy} aria-busy={busy || undefined}>
-      {busy ? <LoaderCircle size={18} className="spin" aria-hidden /> : icon}
+      {busy ? <LoaderCircle size={16} className="spin" aria-hidden /> : icon}
       {children}
     </button>
   );
@@ -128,7 +128,7 @@ export function Loading({ what }: { what: string }) {
   );
 }
 
-export function Empty({ icon, title, children }: { icon: ReactNode; title: string; children?: ReactNode }) {
+export function Empty({ icon, title, children }: { icon?: ReactNode; title: string; children?: ReactNode }) {
   return (
     <div className="empty">
       {icon}
@@ -178,16 +178,16 @@ export function Seal({ fingerprint, size = 44 }: { fingerprint: string; size?: n
   });
   return (
     <svg className="seal" width={size} height={size} viewBox="0 0 48 48" aria-hidden>
-      <circle cx="24" cy="24" r="23" fill="none" stroke="currentColor" strokeWidth="1.2" opacity=".45" />
+      <circle cx="24" cy="24" r="22.6" fill="none" stroke="currentColor" strokeWidth="1.6" />
       {spokes}
       <circle className="hub" cx="24" cy="24" r="4" />
     </svg>
   );
 }
 
-export function Fingerprint({ value }: { value: string }) {
+export function Fingerprint({ value, lined }: { value: string; lined?: boolean }) {
   return (
-    <div className="fingerprint" role="img" aria-label={`Fingerprint ${value}`}>
+    <div className={`fingerprint ${lined ? "lined" : ""}`} role="img" aria-label={`Fingerprint ${value}`}>
       {value.split(" ").map((g, i) => <span key={i}>{g}</span>)}
     </div>
   );
@@ -237,6 +237,25 @@ const timeFmt = new Intl.DateTimeFormat(undefined, { hour: "2-digit", minute: "2
 export function formatWhen(iso: string): string {
   const d = new Date(iso);
   return new Date().toDateString() === d.toDateString() ? `Today, ${timeFmt.format(d)}` : `${dayFmt.format(d)}, ${timeFmt.format(d)}`;
+}
+
+/** Short form for lists: the time today, otherwise the day. */
+export function formatDay(iso: string): string {
+  const d = new Date(iso), now = new Date(), before = new Date(now.getFullYear(), now.getMonth(), now.getDate() - 1);
+  if (d.toDateString() === now.toDateString()) return `Today, ${timeFmt.format(d)}`;
+  if (d.toDateString() === before.toDateString()) return `Yesterday, ${timeFmt.format(d)}`;
+  return dayFmt.format(d);
+}
+
+export const count = (n: number, one: string, many = `${one}s`) => `${n.toLocaleString()} ${n === 1 ? one : many}`;
+
+export function PageHead({ title, children, actions }: { title: string; children?: ReactNode; actions?: ReactNode }) {
+  return (
+    <header className="page-head">
+      <div><h1>{title}</h1>{children && <p>{children}</p>}</div>
+      {actions && <div className="row">{actions}</div>}
+    </header>
+  );
 }
 
 export const newPasswordProblem = (p: string) => (p.length < 10 ? "Use at least 10 characters. A few unrelated words work well." : "");

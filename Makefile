@@ -1,4 +1,4 @@
-.PHONY: build web server run test test-go test-web e2e bench clean
+.PHONY: build web server run demo test test-go test-web e2e check bench site clean
 
 build: web server
 
@@ -25,8 +25,20 @@ test-web:
 e2e: build
 	cd web && npm run e2e
 
+# A filled sample vault on port 7354. Ctrl-C deletes it.
+demo: build
+	cd web && npm run demo
+
+check: build
+	cd web && npm run check
+
 bench:
 	cd web && npm run bench
 
+# The site shares components, colours and crypto code with the application.
+site:
+	cd web && npm ci
+	cd site && npm ci && npm run typecheck && npm run build && npm run check
+
 clean:
-	rm -rf bin web/.next web/out
+	rm -rf bin web/.next web/out site/.next site/out

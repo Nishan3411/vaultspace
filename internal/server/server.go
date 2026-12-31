@@ -133,6 +133,7 @@ func (s *Server) routes() []Route {
 		{"POST", "/api/nodes/{id}/restore", Account, s.restore},
 		{"DELETE", "/api/nodes/{id}", Account, s.purge},
 		{"GET", "/api/trash", Account, s.listTrash},
+		{"GET", "/api/index", Account, s.index},
 		{"GET", "/api/nodes/{id}/subtree", Account, s.subtree},
 		{"POST", "/api/nodes/{id}/rotate", Account, s.rotate},
 

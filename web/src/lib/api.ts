@@ -80,6 +80,8 @@ export interface SubtreeNode extends NodeInfo {
   grants: GrantInfo[];
 }
 
+export interface IndexNode extends NodeInfo { grants: GrantInfo[]; versions: number; storedBytes: number }
+
 export interface RotatedNode {
   id: string; encName: string; wrappedKey: string;
   contents: { id: string; wrappedKey: string }[];
@@ -199,6 +201,7 @@ export class Api {
   restore = (id: string, to?: Placement) => this.post<void>(`/api/nodes/${seg(id)}/restore`, { to: to ?? null });
   purge = async (id: string) => void (await this.raw("DELETE", `/api/nodes/${seg(id)}`));
   listTrash = async () => (await this.get<{ items: NodeInfo[] }>("/api/trash")).items;
+  index = async () => (await this.get<{ nodes: IndexNode[] }>("/api/index")).nodes;
   subtree = async (id: string) => (await this.get<{ nodes: SubtreeNode[] }>(`/api/nodes/${seg(id)}/subtree`)).nodes;
   rotate = (id: string, body: { keyGens: Record<string, number>; nodes: RotatedNode[] }) => this.post<void>(`/api/nodes/${seg(id)}/rotate`, body);
 

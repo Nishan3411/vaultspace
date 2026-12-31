@@ -1,13 +1,13 @@
 "use client";
 
-import { ChevronRight, CornerLeftUp, Folder, RotateCcw, ShieldCheck, UserMinus } from "lucide-react";
+import { ChevronRight, CornerLeftUp, Folder, UserMinus } from "lucide-react";
 import { useState } from "react";
 import type { Role } from "@/lib/crypto/keys";
-import { ContactChangedError, type Contact, type GrantView, type IntegrityReport, type Item } from "@/lib/vault";
-import { useDownload } from "./items";
+import { ContactChangedError, type Contact, type GrantView, type Item } from "@/lib/vault";
+import { useDrive } from "./drive";
 import { useVault } from "./session";
 import { useToast } from "./toast";
-import { Button, CopyButton, Dialog, Field, Fingerprint, formatBytes, formatWhen, Loading, LoadError, Notice, Seal, useAction, useLoad } from "./ui";
+import { Button, CopyButton, Dialog, Field, count, Fingerprint, Loading, LoadError, Notice, Seal, useAction, useLoad } from "./ui";
 
 export function NameDialog({ title, label, initial = "", cta, submit, onClose }: { title: string; label: string; initial?: string; cta: string; submit: (name: string) => Promise<void>; onClose: () => void }) {
   const [name, setName] = useState(initial);
@@ -22,34 +22,44 @@ export function NameDialog({ title, label, initial = "", cta, submit, onClose }:
   );
 }
 
-export function MoveDialog({ item, onClose, onDone }: { item: Item; onClose: () => void; onDone: () => void }) {
+/** Walks through your folders and hands back the one that was chosen. */
+export function FolderPicker({ from, without = [], cta, title, busy, error, onPick, onClose, same }: {
+  from: string; without?: string[]; cta: string; title: string; busy?: boolean; error?: string; onPick: (id: string, name: string) => void; onClose: () => void; same?: string;
+}) {
   const vault = useVault();
-  const toast = useToast();
-  const [at, setAt] = useState(item.parentId);
-  const { busy, error, run } = useAction();
+  const [at, setAt] = useState(from);
   const { data, error: loadError, reload } = useLoad(async () => {
     const [{ path }, items] = await Promise.all([vault.load(at), vault.list(at)]);
-    return { path, folders: items.filter((i) => i.kind === "folder" && i.id !== item.id && !i.problem) };
+    return { path, folders: items.filter((i) => i.kind === "folder" && !without.includes(i.id) && !i.problem) };
   }, at);
   const here = data?.path.at(-1), up = data?.path.at(-2);
   return (
-    <Dialog title={`Move ${item.name}`} onClose={onClose}>
+    <Dialog title={title} onClose={onClose}>
       {loadError ? <LoadError error={loadError} retry={reload} /> : !data ? <Loading what="Opening folder" /> : (
-        <>
-          <div className="row"><Folder size={20} aria-hidden /><strong>{here?.name}</strong></div>
-          <ul className="divided">
-            {up && <li><Button className="plain" icon={<CornerLeftUp size={18} />} onClick={() => setAt(up.id)}>Up to {up.name}</Button></li>}
-            {data.folders.map((f) => <li key={f.id}><Button className="plain" icon={<Folder size={18} />} onClick={() => setAt(f.id)}>{f.name}<ChevronRight size={16} aria-hidden /></Button></li>)}
-            {data.folders.length === 0 && <li className="soft">No folders in here.</li>}
+        <div className="picker">
+          <p className="picker-here"><Folder size={18} aria-hidden /><strong className="wrap">{here?.name}</strong></p>
+          <ul>
+            {up && <li><button type="button" onClick={() => setAt(up.id)}><CornerLeftUp size={17} aria-hidden />Up to {up.name}</button></li>}
+            {data.folders.map((f) => <li key={f.id}><button type="button" onClick={() => setAt(f.id)}><Folder size={17} aria-hidden /><span className="grow wrap">{f.name}</span><ChevronRight size={16} aria-hidden /></button></li>)}
+            {data.folders.length === 0 && <li className="soft small">No folders in here.</li>}
           </ul>
-        </>
+        </div>
       )}
       {error && <Notice kind="bad"><p>{error}</p></Notice>}
       <div className="row end">
         <Button onClick={onClose}>Cancel</Button>
-        <Button className="primary" busy={busy} disabled={!data || at === item.parentId} onClick={() => void run(async () => { await vault.move(item.id, at); toast.say(`Moved ${item.name} to ${here?.name}`); onDone(); })}>Move here</Button>
+        <Button className="primary" busy={busy} disabled={!data || at === same} onClick={() => onPick(at, here?.name ?? "")}>{cta}</Button>
       </div>
     </Dialog>
+  );
+}
+
+export function MoveDialog({ items, onClose, onDone }: { items: Item[]; onClose: () => void; onDone: (to: string, name: string) => Promise<void> }) {
+  const { busy, error, run } = useAction();
+  const from = items[0].parentId;
+  return (
+    <FolderPicker title={`Move ${items.length === 1 ? items[0].name : count(items.length, "item")}`} cta="Move here" from={from} same={items.every((i) => i.parentId === from) ? from : undefined}
+      without={items.map((i) => i.id)} busy={busy} error={error} onClose={onClose} onPick={(id, name) => void run(() => onDone(id, name))} />
   );
 }
 
@@ -76,6 +86,7 @@ export function ShareDialog({ item, onClose }: { item: Item; onClose: () => void
   const [compared, setCompared] = useState(false);
   const [removing, setRemoving] = useState<GrantView | null>(null);
   const { busy, error, run } = useAction();
+  const through = (useDrive().at(item.id)?.readers ?? []).filter((r) => r.via);
 
   const look = () => run(async () => {
     setChanged("");
@@ -106,7 +117,7 @@ export function ShareDialog({ item, onClose }: { item: Item; onClose: () => void
   return (
     <Dialog title={`Share ${item.name}`} onClose={onClose}>
       {!found ? (
-        <form className="stack tight" onSubmit={(e) => { e.preventDefault(); void look(); }}>
+        <form className="stack close" onSubmit={(e) => { e.preventDefault(); void look(); }}>
           <Field label="Email of the person" type="email" required autoComplete="off" value={email} onChange={(e) => setEmail(e.target.value)} hint="They need an account on this server." />
           {error && <Notice kind="bad"><p>{error}</p>
             {changed && <><p>Call them and compare the fingerprint in their settings. Only if they confirm that it changed:</p><div><Button className="small danger" onClick={() => void run(async () => { await vault.forgetContact(changed); await look(); })}>Accept the new fingerprint</Button></div></>}
@@ -133,18 +144,20 @@ export function ShareDialog({ item, onClose }: { item: Item; onClose: () => void
           </div>
         </div>
       )}
-      <div className="stack tight">
+      <div className="stack close">
         <h3>People with access</h3>
-        {loadError ? <LoadError error={loadError} retry={reload} /> : !data ? <p className="soft">Loading</p> : data.length === 0 ? <p className="soft">Only you.</p> : (
+        {loadError ? <LoadError error={loadError} retry={reload} /> : !data ? <p className="soft">Loading</p> : data.length === 0 ? (through.length === 0 && <p className="soft">Only you.</p>) : (
           <ul className="divided">
             {data.map((g) => (
               <li key={g.user.id} className="row between">
                 <span className="person grow"><Seal fingerprint={g.fingerprint} size={36} /><span className="grow">{g.user.email}<br /><span className="small soft">{g.role === "editor" ? "Can edit" : "Can view"}, {g.verified ? "fingerprint compared" : "fingerprint not compared"}</span></span></span>
+                <Button className="small plain" busy={busy} aria-label={`Let ${g.user.email} ${g.role === "editor" ? "view only" : "edit"}`} onClick={() => void run(async () => { await vault.share(item.id, g.user, g.role === "editor" ? "viewer" : "editor"); toast.say(`${g.user.email} ${g.role === "editor" ? "can now only view" : "can now edit"} ${item.name}`); reload(); })}>{g.role === "editor" ? "View only" : "Let edit"}</Button>
                 <Button className="small" icon={<UserMinus size={16} />} aria-label={`Stop sharing with ${g.user.email}`} onClick={() => setRemoving(g)}>Remove</Button>
               </li>
             ))}
           </ul>
         )}
+        {through.length > 0 && <p className="small">Also open to {through.map((r, i) => <span key={r.user.id}>{i > 0 && ", "}{r.user.email} ({r.role === "editor" ? "can edit" : "can view"}, through the folder {r.via!.name})</span>)}. To change that, change the folder.</p>}
       </div>
     </Dialog>
   );
@@ -182,54 +195,6 @@ export function LinkDialog({ item, onClose }: { item: Item; onClose: () => void 
           <div className="row end"><Button onClick={onClose}>Cancel</Button><Button type="submit" className="primary" busy={busy}>Create link</Button></div>
         </form>
       )}
-    </Dialog>
-  );
-}
-
-// ---------------------------------------------------------------- versions and integrity
-
-export function VersionsDialog({ item, onClose }: { item: Item; onClose: () => void }) {
-  const vault = useVault();
-  const toast = useToast();
-  const download = useDownload();
-  const { data, error: loadError, reload } = useLoad(() => vault.versions(item.id), item.id);
-  const [report, setReport] = useState<IntegrityReport | null>(null);
-  const [progress, setProgress] = useState<[number, number] | null>(null);
-  const check = useAction();
-  const restore = useAction();
-  return (
-    <Dialog title={item.name} onClose={onClose} wide>
-      <div className="stack tight">
-        <h3>Integrity</h3>
-        <p className="soft">Reads every version back from the server and checks each chunk, the signatures, and the chain that links one version to the next.</p>
-        {report && (
-          <Notice kind="good">
-            <p>All {report.chunks} {report.chunks === 1 ? "chunk" : "chunks"} ({formatBytes(report.bytes)}) in {report.versions} {report.versions === 1 ? "version" : "versions"} are intact.</p>
-            <p>Signed by {report.authors.map((a) => `${a.email} (${a.verified ? "fingerprint compared" : "fingerprint not compared"})`).join(", ")}.</p>
-          </Notice>
-        )}
-        {check.error && <Notice kind="bad"><p>{check.error}</p></Notice>}
-        {check.busy && progress && <progress className="meter" value={progress[0]} max={progress[1]} aria-label="Checking" />}
-        <div><Button icon={<ShieldCheck size={18} />} busy={check.busy} onClick={() => { setReport(null); void check.run(async () => setReport(await vault.verifyFile(item.id, (a, b) => setProgress([a, b])))); }}>Check integrity</Button></div>
-      </div>
-      <div className="stack tight">
-        <h3>Versions</h3>
-        {restore.error && <Notice kind="bad"><p>{restore.error}</p></Notice>}
-        {loadError ? <LoadError error={loadError} retry={reload} /> : !data ? <p className="soft">Loading</p> : (
-          <ul className="divided">
-            {data.map((v, i) => (
-              <li key={v.number} className="row between">
-                <span className="grow"><strong>Version {v.number}</strong> {i === 0 && <span className="tag good">Current</span>}<br />
-                  <span className="small soft">{formatWhen(v.createdAt)}, {formatBytes(v.size)}, by {v.author}{v.restoredFrom ? `, restored from version ${v.restoredFrom}` : ""}</span></span>
-                <span className="row">
-                  <Button className="small" aria-label={`Download version ${v.number}`} onClick={() => void download(item.id, `${item.name}, version ${v.number}`, v.number)}>Download</Button>
-                  {i > 0 && item.role !== "viewer" && <Button className="small" icon={<RotateCcw size={16} />} aria-label={`Restore version ${v.number}`} busy={restore.busy} onClick={() => void restore.run(async () => { await vault.restoreVersion(item.id, v.number); toast.say(`Version ${v.number} is current again`); reload(); })}>Restore</Button>}
-                </span>
-              </li>
-            ))}
-          </ul>
-        )}
-      </div>
     </Dialog>
   );
 }

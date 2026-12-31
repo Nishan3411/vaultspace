@@ -19,7 +19,7 @@ export default function RecoverPage() {
   const { busy, error, run } = useAction();
   const weak = newPasswordProblem(password);
   return (
-    <Door title="Back in with your recovery key" text="The key unwraps your account key in this browser. The server checks that you hold it, but could not have used it for you.">
+    <Door busy={busy} title="Back in with your recovery key" text="The key unwraps your account key in this browser. The server checks that you hold it, but could not have used it for you.">
       {fresh ? (
         <div className="door-form">
           <h2>Password changed</h2>

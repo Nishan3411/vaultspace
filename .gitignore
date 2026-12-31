@@ -11,6 +11,10 @@ node_modules/
 web/.next/
 web/out/
 web/next-env.d.ts
+site/.next/
+site/out/
+site/next-env.d.ts
+site/AGENTS.md
 web/test-results/
 web/playwright-report/
 *.tsbuildinfo

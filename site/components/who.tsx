@@ -1,7 +1,9 @@
 "use client";
 
 import { Lock, LockOpen, TriangleAlert } from "lucide-react";
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { spot, useSpace } from "@/components/space";
+import type { Boxes } from "@/lib/metal/boxes";
 
 type State = "shut" | "open" | "partly";
 interface Case { who: string; short: string; rows: [State, string][]; text: string; weak?: boolean }
@@ -18,14 +20,20 @@ const WORD: Record<State, string> = { shut: "Safe", open: "Exposed", partly: "Pa
 
 export function Who() {
   const [at, setAt] = useState(0), c = CASES[at];
+  const fates = c.rows.map(([s]) => s);
+  const of = useSpace<Boxes>(async (canvas, o) => (await import("@/lib/metal/boxes")).boxes(canvas, [fates, !!c.weak], o));
+  useEffect(() => { of.space.current?.set(fates, !!c.weak); }, [at, of.depth]); // eslint-disable-line react-hooks/exhaustive-deps
   return (
     <section className="who" id="who" aria-labelledby="who-h">
       <header><h2 id="who-h">Who gets what, if it goes wrong.</h2><p className="lede">A lock is only worth as much as the honesty about where it ends.</p></header>
       <div className="who-body">
         <fieldset><legend className="sr">Who it is</legend>{CASES.map((k, i) => <label key={k.who} data-weak={k.weak}><input type="radio" name="who" checked={i === at} onChange={() => setAt(i)} /><b>{k.who}</b><span>{k.short}</span></label>)}</fieldset>
-        <div className="who-says" role="status" data-weak={c.weak}>
+        <div className="who-says" data-flat={of.depth === "flat" || undefined}>
+          {of.depth !== "flat" && <canvas key={of.id} ref={of.canvas} className="boxes3" data-depth={of.depth} aria-hidden="true" onPointerMove={(e) => { if (e.pointerType !== "mouse") return; const [x, y, w, h] = spot(e); of.space.current?.pointer((x / w) * 2 - 1, (y / h) * 2 - 1); }} onPointerLeave={() => of.space.current?.pointer(0, 0)} />}
+          <div role="status">
           <dl>{ASSETS.map((a, i) => { const [s, t] = c.rows[i]; return <div key={a} data-state={s}><dt>{a}</dt><dd>{s === "shut" ? <Lock size={26} aria-hidden /> : s === "open" ? <LockOpen size={26} aria-hidden /> : <TriangleAlert size={26} aria-hidden />}<b>{WORD[s]}</b><span>{t}</span></dd></div>; })}</dl>
           <p>{c.text}</p>
+          </div>
         </div>
       </div>
     </section>

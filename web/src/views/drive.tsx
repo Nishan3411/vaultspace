@@ -64,7 +64,12 @@ export function Drive() {
   // The field answers at once; the address follows. It only takes over from the address when that changed elsewhere.
   const [text, setText] = useState(filter.q);
   const field = useRef<HTMLInputElement>(null);
-  useEffect(() => { if (document.activeElement !== field.current) setText(filter.q); }, [filter.q]);
+  const typed = useRef(0);
+  useEffect(() => {
+    if (document.activeElement !== field.current) return setText(filter.q);
+    // A page change that was still under way may arrive after the first letters. What was typed counts.
+    if (filter.q !== text && Date.now() - typed.current < 2000) set({ q: text });
+  }, [filter.q]);
   const words = useDeferredValue(text.toLowerCase().trim());
 
   const mine = data?.item.role === "owner";
@@ -135,7 +140,7 @@ export function Drive() {
         </header>
 
         <div className="tools" role="group" aria-label="Filter and view">
-          <label className="filter-text"><Search size={16} aria-hidden /><input type="search" aria-label={`Filter ${item.name}`} placeholder={mine ? "Filter this folder and all below" : "Filter this folder"} ref={field} value={text} onChange={(e) => { setText(e.target.value); set({ q: e.target.value }); }} /></label>
+          <label className="filter-text"><Search size={16} aria-hidden /><input type="search" aria-label={`Filter ${item.name}`} placeholder={mine ? "Filter this folder and all below" : "Filter this folder"} ref={field} value={text} onChange={(e) => { typed.current = Date.now(); setText(e.target.value); set({ q: e.target.value }); }} /></label>
           <select aria-label="Kind" value={filter.kind} onChange={(e) => set({ kind: e.target.value })}><option value="">Any kind</option>{kindsIn(mine ? inUse(drive.items ?? []) : data.items).map(([k, n]) => <option key={k} value={k}>{n}</option>)}</select>
           {mine && <select aria-label="Access" value={filter.with} onChange={(e) => set({ with: e.target.value })}><option value="">Any access</option><option value="people">Shared with people</option><option value="links">Has a link</option><option value="me">Only me</option></select>}
           <select aria-label="Changed" value={filter.days} onChange={(e) => set({ days: e.target.value })}><option value="">Any time</option><option value="1">Last 24 hours</option><option value="7">Last 7 days</option><option value="30">Last 30 days</option></select>

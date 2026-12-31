@@ -2,7 +2,7 @@
 
 End-to-end encrypted file storage and sharing, in one Go binary: files, names and keys are encrypted in the browser, and the server only ever holds ciphertext.
 
-![The vault door on the site, closed and with its covers lifted](docs/images/site.webp)
+![Four parts of the site: the closed vault door, the door with its covers lifted, a text as a board of encrypted bytes with one changed and refused, and three deposit boxes of which one is open](docs/images/site.webp)
 
 > This is a portfolio project. Nobody independent has reviewed its security. Do not put real confidential files in it yet; the [threat model](docs/THREAT_MODEL.md) explains what it does and does not protect against.
 
@@ -129,9 +129,9 @@ Everything below ran on an Apple M5 (10 cores, 16 GB) on 30 and 31 December 2026
 | Command | What it does | Result |
 |---|---|---|
 | `make test-go` | `go vet` and Go tests with the race detector | 36 tests pass |
-| `make test-web` | Type check, then the client library against the real server binary | 77 tests pass |
+| `make test-web` | Type check, then the client library against the real server binary | 80 tests pass |
 | `make e2e` | Chromium against the built binary, through a proxy that records every request | 9 tests pass |
-| `make check` | Every view of a filled vault at 11 sizes, accessibility rules in both themes, and the main tasks | 33 views, 21 tasks, no problems |
+| `make check` | Every view of a filled vault at 11 sizes, accessibility rules in both themes, and the main tasks | 33 views, 22 tasks, no problems |
 | `make site` | Builds the site and checks its pages in the same way | 3 pages, no problems |
 
 What they show:
@@ -169,6 +169,7 @@ internal/db         SQLite, migrations
 internal/ops        verify and backup
 internal/webui      embeds the built interface and sets its security policy
 web/src/lib         client: cryptography and vault logic
+web/src/lib/metal   3D doors, wall, tiles and boxes (three.js), shared with the site
 web/src/app         pages
 web/src/views       what the pages show
 web/src/styles      colours, type and components, shared with the site

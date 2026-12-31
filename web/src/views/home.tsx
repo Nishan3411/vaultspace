@@ -3,15 +3,18 @@
 import { ArrowRight, Check, CircleDashed, Upload } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useMemo, useState, type ReactNode } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { folderLink, inUse, placeOf, useDrive } from "@/components/drive";
 import { Glyph } from "@/components/glyph";
 import { useSession, useVault } from "@/components/session";
 import { More } from "@/components/shell";
+import { spot, useSpace } from "@/components/space";
 import { useToast } from "@/components/toast";
 import { useTransfers } from "@/components/transfers";
 import { Button, count, formatBytes, formatDay, LoadError, Loading, useLoad } from "@/components/ui";
+import { arrange } from "@/lib/doors";
 import { KIND_NAME, KINDS, kindOf } from "@/lib/kinds";
+import type { Wall as Space } from "@/lib/metal/wall";
 import { SAMPLE_FOLDER, samples } from "@/lib/samples";
 import type { IndexedItem } from "@/lib/vault";
 
@@ -97,24 +100,50 @@ function Wall({ files }: { files: IndexedItem[] }) {
       if (!by.has(top.id)) by.set(top.id, { ...top, files: [] });
       by.get(top.id)!.files.push(f);
     }
-    const order = (f: IndexedItem) => KINDS.indexOf(kindOf(f));
-    return [...by.values()].map((b) => ({ ...b, files: b.files.sort((x, y) => order(x) - order(y)) })).sort((a, b) => b.files.length - a.files.length);
+    const rank = (f: IndexedItem) => KINDS.indexOf(kindOf(f));
+    return [...by.values()].map((b) => ({ ...b, files: b.files.sort((x, y) => rank(x) - rank(y)) })).sort((a, b) => b.files.length - a.files.length);
   }, [files, vault.rootId]);
   const find = (e: React.PointerEvent | React.MouseEvent) => { const id = (e.target as HTMLElement).dataset.box; return id ? files.find((f) => f.id === id) ?? null : null; };
   const kinds = KINDS.filter((k) => files.some((f) => kindOf(f) === k));
+  // The page lays the doors out as plain boxes. The picture puts a door in 3D over each of them.
+  const field = useRef<HTMLDivElement>(null), seen = useRef(false);
+  const [width, setWidth] = useState(0);
+  const { door, rows } = arrange(blocks.map((b) => b.files.length), width);
+  useLayoutEffect(() => {
+    const box = field.current!, look = () => setWidth(box.clientWidth), size = new ResizeObserver(look);
+    look();
+    size.observe(box);
+    return () => size.disconnect();
+  }, []);
+  const key = `${blocks.flatMap((b) => b.files.map((f) => `${f.id}${f.readers.length > 0 ? "p" : ""}${f.linkCount > 0 ? "l" : ""}`)).join()}`;
+  const { canvas, space, depth, id } = useSpace<Space>(async (c, o) => {
+    const { wall } = await import("@/lib/metal/wall");
+    const read = () => {
+      // The page may still be coming forward, so its measures are brought back to full size.
+      const from = c.getBoundingClientRect(), k = c.clientWidth / (from.width || 1);
+      return [...field.current!.querySelectorAll<HTMLElement>("[data-box]")].map((e) => { const b = e.getBoundingClientRect(); return { x: (b.left + b.width / 2 - from.left) * k, y: (b.top + b.height / 2 - from.top) * k, w: e.offsetWidth, h: e.offsetHeight, tint: getComputedStyle(e).getPropertyValue("--c"), shared: "people" in e.dataset, link: "link" in e.dataset }; });
+    };
+    const arrive = !seen.current;
+    seen.current = true;
+    return wall(c, read, getComputedStyle(field.current!.parentElement!).backgroundColor, { ...o, arrive });
+  }, key);
+  useEffect(() => { space.current?.fit(); }, [space, door, rows]);
+  const point = (f: IndexedItem | null) => { setAt(f); space.current?.point(f ? order.indexOf(f.id) : -1); };
+  const order = useMemo(() => blocks.flatMap((b) => b.files.map((f) => f.id)), [blocks]);
   let left = WALL;
   return (
-    <section className="wall" aria-labelledby="wall-h">
+    <section className="wall" aria-labelledby="wall-h" data-depth={depth} data-rows={rows || undefined} style={{ "--bw": `${door[0]}px`, "--bh": `${door[1]}px`, "--rows": rows } as CSSProperties} onPointerMove={(e) => { const [x, y, w, h] = spot(e); space.current?.pointer((x / w) * 2 - 1, (y / h) * 2 - 1); }} onPointerLeave={() => space.current?.pointer(0, 0)}>
+      {depth !== "flat" && <canvas key={id} ref={canvas} aria-hidden />}
       <div className="row between"><h2 id="wall-h" className="sr">Every file as a small door</h2>
         <p className="wall-say num" aria-hidden>{at ? <><strong>{at.name}</strong> {formatBytes(at.size)}, {placeOf(at)}</> : <>Each door is one file. Point at one to read its name.</>}</p>
         <ul className="legend">{kinds.map((k) => <li key={k}><i data-kind={k} />{KIND_NAME[k]}</li>)}<li><i className="has-people" />Shared</li><li><i className="has-link" />Has a link</li></ul>
       </div>
-      <div className="wall-blocks" onPointerOver={(e) => setAt(find(e))} onPointerLeave={() => setAt(null)} onClick={(e) => { const f = find(e); if (f) router.push(`/view?f=${f.id}`); }}>
+      <div className="wall-blocks" ref={field} onPointerOver={(e) => point(find(e))} onPointerLeave={() => point(null)} onClick={(e) => { const f = find(e); if (f) router.push(`/view?f=${f.id}`); }}>
         {blocks.map((b) => {
           const show = b.files.slice(0, Math.max(0, left)), more = b.files.length - show.length;
           left -= show.length;
           return (
-            <div key={b.id} className="block" style={{ flexGrow: Math.max(6, b.files.length) }}>
+            <div key={b.id} className="block">
               <Link className="block-name cut" href={folderLink(b.id, vault.rootId)}>{b.name}<span className="soft num"> {b.files.length}</span></Link>
               <div className="boxes" aria-hidden>{show.map((f) => <span key={f.id} data-box={f.id} data-kind={kindOf(f)} data-people={f.readers.length > 0 || undefined} data-link={f.linkCount > 0 || undefined} />)}{more > 0 && <em>+{more}</em>}</div>
             </div>

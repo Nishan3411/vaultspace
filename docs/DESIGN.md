@@ -35,7 +35,7 @@ Defined in `web/src/styles/tokens.css`. The site imports that file.
 
 - **Type:** Bodoni Moda for headings, Manrope for the interface, IBM Plex Mono for keys, hashes and encrypted text. Figures have equal width.
 - **Shape:** rules and rows instead of cards, corners of 4 px, 44 px targets on touch screens.
-- **Motion:** 140 ms for controls, 240 ms for the interface, 320 ms for panels, 1.1 s for the door after unlocking. Reduced motion skips the door and shows stills.
+- **Motion:** 140 ms for controls, 240 ms for the interface, 320 ms for panels, 1.7 s for the door after unlocking, which any key or press ends. A page comes forward like a drawer in 420 ms. Reduced motion skips the opening and shows stills.
 
 ## Site
 
@@ -49,13 +49,15 @@ Defined in `web/src/styles/tokens.css`. The site imports that file.
 
 **The door works.** The wheel turns a pinion of 12 teeth, four planets of 24 carry the motion to a ring of 60, and spiral slots in that ring draw back twelve bolts. All of it is computed from one angle, so the teeth stay in mesh. Each step stands for one step of the real thing: the password turns the wheel, one key moves the next, every piece is bolted by itself. Behind the door hang files as the server has them, and they open one block at a time.
 
+**Every section has its own piece of metal.** What you lock is a board of tiles: they show your letters, then turn over to the real bytes, and one struck tile turns red and is refused. The folder seen twice is a steel plate that can be turned round, with its thickness and rivets. The six cases move three deposit boxes: a door stays shut, opens a hand's breadth, or swings wide and shows what is inside. The picture of the application lies behind two leaves with a wheel, which open while the page is scrolled.
+
 **The bench uses the code of the application.** "Lock something" calls `web/src/lib/crypto` in the page. Text or a file is locked with a real password, one bit can be changed, and the refusal that follows is the real one. The site check fails if any request carries what was typed.
 
 **The comparison is recorded.** `site/scripts/record.mjs` uploads eight files to a disposable server and reads back what its database and disk hold.
 
 **The site says where it ends.** One of the six cases is a server that changes the application. The answer there is "exposed", three times.
 
-The scene is drawn by code; there are no model files. It loads after the text, pauses when hidden, and lowers its resolution if frames take too long. Without WebGL a still image takes its place.
+The scenes are drawn by code; there are no model files. They load when they come near the window, pause when hidden, stop when nothing moves, and lower their resolution if frames take too long. Without WebGL a still image or a flat version takes their place. The metal is made in `web/src/lib/metal`, because the application uses the same door; the camera move is in `site/scene`, and the steel plate and the two leaves are plain CSS in 3D.
 
 ## Application
 
@@ -68,11 +70,11 @@ The scene is drawn by code; there are no model files. It loads after the text, p
 
 `Cmd K` searches names and pages. `?` lists the shortcuts. Every folder, filter, file and comparison has its own URL.
 
-**The overview is a wall of small doors,** one for each file. It answers what is in the vault, what is shared, and what still needs care.
+**The overview is a wall of small doors,** one for each file. On arrival all of them stand open and fall shut one after the other. The door under the pointer swings open, its neighbours follow a little, and the page says which file it is. A coloured strip is the kind, a white frame means shared, a brass knob means there is a link. The page lays the doors out as plain boxes and the picture is drawn over them, so names and doors cannot drift apart, and the boxes remain where there is no WebGL. The wall is a picture for the eye: Files lists the same items for the keyboard and for screen readers.
 
 ![Overview](images/home.png)
 
-**One switch shows what the server sees.** `Shift C` in Files replaces every name with its encrypted form and every size with the stored size. It is the claim of the product as a control.
+**One switch shows what the server sees.** `Shift C` in Files replaces every name with its encrypted form and every size with the stored size. Each row turns over like a small plate. It is the claim of the product as a control.
 
 ![Files as the server sees them](images/files-server.png)
 
@@ -98,10 +100,10 @@ Below 1000 px the navigation moves into a drawer. On a phone the table becomes a
 
 ## The door
 
-Signing in happens at the closed door, beside a table of what the server receives. After unlocking it swings open once.
+Signing in happens at the closed door, beside a table of what the server receives. It is the door of the site without its cover, so the works are visible. Each typed letter moves them a little, whichever letter it is, and they turn while the keys are derived from the password. After unlocking, the same door swings open, and the view goes through it into the vault that is already there behind it.
 
 ![Sign in](images/door.png)
 
 ## Checks
 
-`npm run check` in `web/` starts a disposable server, fills it with three people and their files, opens 33 views at 11 sizes, applies the WCAG 2.2 AA rules of axe in both themes and on a phone, and carries out 21 tasks. `npm run check` in `site/` does the same for its three pages. Neither replaces a test with a screen reader, which has not been done. Only Chromium was used.
+`npm run check` in `web/` starts a disposable server, fills it with three people and their files, opens 33 views at 11 sizes, applies the WCAG 2.2 AA rules of axe in both themes and on a phone, and carries out 22 tasks. `npm run check` in `site/` does the same for its three pages. Neither replaces a test with a screen reader, which has not been done. Only Chromium was used.

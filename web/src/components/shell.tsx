@@ -8,7 +8,8 @@ import { GROUPS, PAGES } from "@/lib/pages";
 import { usePrefs } from "@/lib/prefs";
 import { Door } from "./door";
 import { DriveProvider } from "./drive";
-import { DoorFace, Mark } from "./mark";
+import { Opening } from "./doorway";
+import { Mark } from "./mark";
 import { Palette } from "./palette";
 import { useSession } from "./session";
 import { TransferProvider } from "./transfers";
@@ -59,18 +60,8 @@ const SHORTCUTS: [string, [string, string][]][] = [
   ["In Files", [["N", "New folder"], ["U", "Upload files"], ["V", "List or grid"], ["I", "Details"], ["C", "See names as the server does"]]],
 ];
 
-/** Once after unlocking: the door swings to the side, and its edge with the bolts stays in view. */
+/** The door opens once per unlocking, not on every page. */
 let opened = false;
-function Opening() {
-  const [on, setOn] = useState(() => !opened);
-  useEffect(() => {
-    opened = true;
-    if (!on) return;
-    const t = setTimeout(() => setOn(false), 1250);
-    return () => clearTimeout(t);
-  }, [on]);
-  return on ? <div className="opening" aria-hidden><DoorFace open /></div> : null;
-}
 
 export function Shell({ children }: { children: ReactNode }) {
   const { status, info, signOut, refresh } = useSession();
@@ -81,6 +72,8 @@ export function Shell({ children }: { children: ReactNode }) {
   const [help, setHelp] = useState(false);
   const going = useRef(0);
   const isOpen = status === "open";
+  const [entering, setEntering] = useState(false);
+  if (isOpen && !opened) { opened = true; if (!entering) setEntering(true); }
   useEffect(() => { if (status === "out") router.replace("/"); if (status !== "open") opened = false; }, [status, router]);
   useEffect(() => { setMenu(false); }, [path]);
   useEffect(() => {
@@ -106,7 +99,7 @@ export function Shell({ children }: { children: ReactNode }) {
   return (
     <DriveProvider>
       <TransferProvider>
-        <Opening />
+        {entering && <Opening onDone={() => setEntering(false)} />}
         <a className="skip" href="#content">Skip to content</a>
         <div className="shell">
           <div className="jamb" aria-hidden>{Array.from({ length: 7 }, (_, i) => <i key={i} />)}</div>

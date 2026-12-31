@@ -2,7 +2,7 @@
 
 import { ArrowDown, ArrowUp, CircleAlert, FolderInput, Download, Link2, Trash2, Users, X } from "lucide-react";
 import Link from "next/link";
-import { useEffect, useMemo, useRef, useState, type DragEvent, type KeyboardEvent, type MouseEvent, type ReactNode } from "react";
+import { useEffect, useMemo, useRef, useState, type CSSProperties, type DragEvent, type KeyboardEvent, type MouseEvent, type ReactNode } from "react";
 import { KIND_NAME, KINDS, kindOf } from "@/lib/kinds";
 import { usePrefs } from "@/lib/prefs";
 import { hasThumb, keepThumb } from "@/lib/thumbs";
@@ -152,6 +152,10 @@ export function Browser<T extends Item>({ items, sort, onSort, column, place, se
     } : {}),
   });
 
+  // Each change of the view turns every row over. Two names for one animation, so that it starts again.
+  const turns = useRef<"" | "a" | "b">(""), was = useRef(sealed);
+  if (was.current !== sealed) { was.current = sealed; turns.current = turns.current === "a" ? "b" : "a"; }
+
   const open = (i: T) => {
     const inner = sealed ? <span className="cipher" key="c">{i.sealed.name.slice(0, 44)}</span> : i.name;
     if (i.problem) return <strong className="wrap" data-open tabIndex={-1}>{i.name}</strong>;
@@ -171,7 +175,7 @@ export function Browser<T extends Item>({ items, sort, onSort, column, place, se
   const size = picked.reduce((n, i) => n + i.size, 0);
 
   return (
-    <div className="browser" ref={box} onKeyDown={keys} data-sealed={sealed || undefined}>
+    <div className="browser" ref={box} onKeyDown={keys} data-sealed={sealed || undefined} data-turn={turns.current || undefined}>
       {layout === "list" ? (
         <table className="list files" aria-label={label}>
           <thead><tr>
@@ -179,8 +183,8 @@ export function Browser<T extends Item>({ items, sort, onSort, column, place, se
             {head("name", "Name")}<th scope="col">{column?.head ?? "Access"}</th>{head("size", "Size", "num")}{head("changed", "Changed")}<th scope="col" className="act"><span className="sr">Actions</span></th>
           </tr></thead>
           <tbody>
-            {page.map((i) => (
-              <tr key={i.id} data-id={i.id} aria-selected={chosen.has(i.id)} data-over={over === i.id || undefined} onClick={click(i)} onDoubleClick={(e) => { if (!i.problem && !(e.target as Element).closest("button, input, label")) actions.see(i); }} onContextMenu={context(i)} {...drag(i)}>
+            {page.map((i, n) => (
+              <tr key={i.id} data-id={i.id} style={{ "--n": Math.min(n, 24) } as CSSProperties} aria-selected={chosen.has(i.id)} data-over={over === i.id || undefined} onClick={click(i)} onDoubleClick={(e) => { if (!i.problem && !(e.target as Element).closest("button, input, label")) actions.see(i); }} onContextMenu={context(i)} {...drag(i)}>
                 <td className="pick">{box1(i)}</td>
                 <td className="name"><span className="name-cell">{i.problem ? <CircleAlert size={26} className="glyph bad" aria-hidden /> : <Glyph item={i} size={28} sealed={sealed} />}<span className="grow">{open(i)}{i.problem ? <span className="under">{i.problem}</span> : place && !sealed && <span className="under">{place(i)}</span>}</span></span></td>
                 <td className="mid">{column ? column.cell(i) : <Access item={i} />}</td>
@@ -193,8 +197,8 @@ export function Browser<T extends Item>({ items, sort, onSort, column, place, se
         </table>
       ) : (
         <ul className="tiles" aria-label={label}>
-          {page.map((i) => (
-            <li key={i.id} data-id={i.id} data-chosen={chosen.has(i.id) || undefined} data-over={over === i.id || undefined} onClick={click(i)} onDoubleClick={(e) => { if (!i.problem && !(e.target as Element).closest("button, input, label")) actions.see(i); }} onContextMenu={context(i)} {...drag(i)}>
+          {page.map((i, n) => (
+            <li key={i.id} data-id={i.id} style={{ "--n": Math.min(n, 24) } as CSSProperties} data-chosen={chosen.has(i.id) || undefined} data-over={over === i.id || undefined} onClick={click(i)} onDoubleClick={(e) => { if (!i.problem && !(e.target as Element).closest("button, input, label")) actions.see(i); }} onContextMenu={context(i)} {...drag(i)}>
               <Plate item={i} sealed={sealed} />
               {box1(i)}
               <div className="tile-name">{open(i)}<span className="under">{i.problem ? "Cannot be decrypted" : place ? place(i) : i.kind === "file" ? (sealed ? `${i.sealed.bytes.toLocaleString()} bytes` : formatBytes(i.size)) : "Folder"}</span></div>

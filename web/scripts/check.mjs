@@ -10,7 +10,7 @@ const problems = [];
 const sizes = [[1920, 1080], [1728, 1117], [1512, 982], [1440, 900], [1366, 768], [1280, 800], [1024, 768], [768, 1024], [430, 932], [390, 844], [375, 812]];
 const server = await serve({ port: Number(process.env.PORT ?? 7356), bin: process.env.VAULTSPACE_BIN });
 const { recoveryKey, ids, folders } = await fill(server);
-const browser = await chromium.launch({ executablePath: process.env.CHROMIUM || undefined });
+const browser = await chromium.launch({ args: process.platform === "darwin" ? ["--use-angle=metal", "--enable-gpu", "--ignore-gpu-blocklist"] : [], executablePath: process.env.CHROMIUM || undefined });
 const base = server.origin;
 
 const watch = (page, where) => {
@@ -85,7 +85,7 @@ const looks = async () => {
 
 let done = 0;
 const step = async (name, run) => {
-  try { await run(); done++; } catch (e) { problems.push(`${name}: ${e.message.split("\n").slice(0, 4).join(" ")}`); }
+  try { await run(); done++; } catch (e) { problems.push(`${name}: ${e.message.split("\n").slice(0, Number(process.env.LINES ?? 4)).join(" ")}`); }
 };
 const expect = (ok, text) => { if (!ok) throw new Error(text); };
 const go = (p, name) => p.getByRole("navigation", { name: "Main" }).getByRole("link", { name, exact: true }).click();
@@ -377,6 +377,26 @@ const start = async () => {
     await p.getByRole("table").getByRole("link").first().waitFor();
     await p.getByRole("button", { name: "Sign out", exact: true }).click();
     await p.getByRole("heading", { name: "Sign in" }).waitFor();
+  });
+  await step("with movement: the door opens once, and a small door leads to its file", async () => {
+    const m = await open("/", { as: null, reducedMotion: "no-preference" });
+    await m.locator('.doorway[data-deep] canvas').waitFor();
+    await m.getByLabel("Email").fill(PEOPLE.demo);
+    await m.getByLabel("Password", { exact: true }).fill(PASSWORD);
+    await m.getByRole("button", { name: "Sign in", exact: true }).click();
+    await m.locator('.opening[data-deep] canvas').waitFor();
+    await m.locator(".opening").waitFor({ state: "detached" });
+    await m.locator('.wall[data-depth="deep"]').waitFor();
+    await go(m, "Storage");
+    await m.getByRole("heading", { level: 1, name: "Storage" }).waitFor();
+    expect(await m.locator(".opening").count() === 0, "the door opened again");
+    await go(m, "Overview");
+    await m.locator('.wall[data-depth="deep"]').waitFor();
+    await m.locator(".wall [data-box]").nth(3).hover();
+    const name = await m.locator(".wall-say strong").innerText();
+    await m.locator(".wall [data-box]").nth(3).click();
+    await m.getByRole("heading", { level: 1, name }).waitFor();
+    await m.context().close();
   });
   await step("the menu on a phone", async () => {
     const m = await open("/home", { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });

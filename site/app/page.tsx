@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { Leaves } from "~/components/leaves";
 import { Lock } from "~/components/lock";
 import { BASE, REPO } from "~/components/repo";
 import { Split, type Row } from "~/components/split";
@@ -23,13 +24,13 @@ export default function Home() {
       <Story />
       <Lock />
       <section className="both" id="both" aria-labelledby="both-h">
-        <header><h2 id="both-h">One folder, seen twice.</h2><p className="lede">Pull the door across. On the left is what your keys show you. On the right is what a real server had on its disk for the same files.</p></header>
+        <header><h2 id="both-h">One folder, seen twice.</h2><p className="lede">Turn it round. The front is what your keys show you. The back is what a real server had on its disk for the same files.</p></header>
         <Split rows={stored as Row[]} />
       </section>
       <Who />
       <section className="app-site" id="app" aria-labelledby="app-h">
         <header><h2 id="app-h">A file manager, not a compromise.</h2><p className="lede">Search never leaves your browser, and nothing has to be installed on it.</p></header>
-        <picture><source media="(width < 640px)" srcSet={`${BASE}/app-phone.webp`} width={780} height={1688} /><img src={`${BASE}/app.webp`} width={1600} height={1000} loading="lazy" alt="The file manager of VaultSpace. On a large screen: a folder of pictures in a grid, with a panel that shows who can open one of them and which encrypted name the server holds for it. On a phone: a list of files and folders." /></picture>
+        <Leaves><picture><source media="(width < 640px)" srcSet={`${BASE}/app-phone.webp`} width={780} height={1688} /><img src={`${BASE}/app.webp`} width={1600} height={1000} loading="lazy" alt="The file manager of VaultSpace. On a large screen: a folder of pictures in a grid, with a panel that shows who can open one of them and which encrypted name the server holds for it. On a phone: a list of files and folders." /></picture></Leaves>
         <dl>{DOES.map(([name, what]) => <div key={name}><dt>{name}</dt><dd>{what}</dd></div>)}</dl>
       </section>
       <section className="run-site" id="run" aria-labelledby="run-h">

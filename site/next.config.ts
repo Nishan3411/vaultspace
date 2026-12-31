@@ -11,7 +11,7 @@ const config: NextConfig = {
   // The encryption, the file symbols and the colours come from the app, in ../web. Both must share one copy of React and of libsodium.
   turbopack: {
     root: path.join(import.meta.dirname, ".."),
-    resolveAlias: Object.fromEntries(["react", "react-dom", "react/jsx-runtime", "react/jsx-dev-runtime", "next/link", "next/navigation", "libsodium-wrappers-sumo", "lucide-react"].map((m) => [m, `./site/node_modules/${m}`])),
+    resolveAlias: Object.fromEntries(["react", "react-dom", "react/jsx-runtime", "react/jsx-dev-runtime", "next/link", "next/navigation", "libsodium-wrappers-sumo", "lucide-react"].map((m) => [m, `./node_modules/${m}`]).concat([["three", "./node_modules/three/build/three.module.js"]])),
   },
   // Set SITE_BASE=/vaultspace when the site is served from a sub-path, as on GitHub Pages.
   basePath: process.env.SITE_BASE ?? "",

@@ -3,7 +3,7 @@
  * only place that holds keys. It has no UI and no browser globals, so the same
  * code runs in the integration tests against a real server.
  */
-import { Api, ApiError, NetworkError, type GrantInfo, type LinkInfo, type NodeInfo, type PasswordPack, type RecoveryPack, type RotatedNode, type SessionInfo, type UploadInfo, type VersionInfo } from "./api";
+import { Api, ApiError, NetworkError, type GrantInfo, type IndexNode, type LinkInfo, type NodeInfo, type PasswordPack, type RecoveryPack, type RotatedNode, type SessionInfo, type UploadInfo, type VersionInfo } from "./api";
 import { verifyAudit, type AuditAnchor, type AuditRow } from "./crypto/audit";
 import {
   CHUNK_SIZE, ChunkCipher, CipherDigest, chunkCount, cipherBytes, ContentVerifier, decryptMeta, encryptMeta, newContentKey, PlainHasher,
@@ -37,7 +37,29 @@ export interface Item {
   linkCount: number;
   rotationDue: boolean;
   sharedBy?: string;
+  /** What the server holds in place of the name and the content. */
+  sealed: { name: string; bytes: number; chunks: number };
 }
+
+/** An item of your own drive as the overview pages see it: with its place, its readers and what it costs. */
+export interface IndexedItem extends Item {
+  createdAt: string;
+  /** Folders above it, from the top folder down, without the item itself. */
+  path: { id: string; name: string }[];
+  /** In the trash itself, or inside a folder that is. */
+  trashed: boolean;
+  versions: number;
+  /** Ciphertext of all versions, as counted against the storage limit. */
+  storedBytes: number;
+  grants: { user: PublicIdentity; role: Role; createdAt: string; known: Known }[];
+  /** Everybody who can open it, with the strongest right they have. `via` is the shared folder it comes from, if it is not shared itself. */
+  readers: { user: PublicIdentity; role: Role; via: { id: string; name: string } | null }[];
+}
+
+/** How far the public key the server shows for a person can be trusted. */
+export type Known = "compared" | "seen" | "new" | "changed";
+
+export interface SavedView { name: string; query: string }
 
 export interface VersionView {
   number: number;
@@ -91,7 +113,12 @@ export interface FileSource {
   slice(start: number, end: number): Blob;
 }
 
-export type Progress = (done: number, total: number) => void;
+/**
+ * done counts chunks that are finished: on the server for an upload, checked and
+ * decrypted for a download. For uploads, `sealed` counts chunks that are already
+ * encrypted, and "signing" means that only the signed manifest is left.
+ */
+export type Progress = (done: number, total: number, more?: { sealed?: number; signing?: boolean }) => void;
 
 export interface IntegrityReport {
   versions: number;
@@ -101,7 +128,8 @@ export interface IntegrityReport {
 }
 
 interface ResumeState { contentKey: string; name: string; size: number }
-interface PrivateState { contacts: Record<string, Contact> }
+/** Encrypted with the account key. Older clients keep fields they do not know. */
+interface PrivateState { contacts: Record<string, Contact>; pins?: string[]; views?: SavedView[] }
 
 export class ContactChangedError extends IntegrityError {
   constructor(readonly email: string) {
@@ -355,6 +383,37 @@ export class Vault {
     });
   }
 
+  /** Compares a key with the pinned one without pinning anything. */
+  known(p: PublicIdentity): Known {
+    const c = this.state.contacts[p.id] ?? this.contacts().find((x) => x.email === p.email);
+    if (!c) return "new";
+    if (c.id !== p.id || c.email !== p.email || c.signPublic !== p.signPublic || c.boxPublic !== p.boxPublic) return "changed";
+    return c.verified ? "compared" : "seen";
+  }
+
+  // Pinned items and saved filters say something about their owner, so they live
+  // in the same encrypted state as the contacts.
+
+  pins(): string[] {
+    return this.state.pins ?? [];
+  }
+
+  async setPin(id: string, on: boolean): Promise<void> {
+    await this.updateState((s) => void (s.pins = [...(s.pins ?? []).filter((x) => x !== id), ...(on ? [id] : [])].slice(-50)));
+  }
+
+  views(): SavedView[] {
+    return this.state.views ?? [];
+  }
+
+  async saveView(v: SavedView): Promise<void> {
+    await this.updateState((s) => void (s.views = [...(s.views ?? []).filter((x) => x.name !== v.name), v].slice(-20)));
+  }
+
+  async dropView(name: string): Promise<void> {
+    await this.updateState((s) => void (s.views = (s.views ?? []).filter((x) => x.name !== name)));
+  }
+
   /** Forgets a pinned key, after the person confirmed by other means that it really changed. */
   async forgetContact(email: string): Promise<void> {
     await this.updateState((s) => {
@@ -416,6 +475,7 @@ export class Vault {
     const base = {
       id: n.id, parentId: n.parentId, kind: n.kind, role: n.role, version: n.current?.number ?? 0, updatedAt: n.updatedAt,
       trashedAt: n.trashedAt, grantCount: n.grantCount, linkCount: n.linkCount, rotationDue: n.rotationDue, size: 0, mime: "",
+      sealed: { name: n.encName, bytes: n.current?.content.cipherBytes ?? 0, chunks: n.current?.content.chunkCount ?? 0 },
     };
     try {
       const key = this.nodeKeys.get(n.id);
@@ -443,6 +503,43 @@ export class Vault {
       out.push(this.view(n));
     }
     return out.sort((a, b) => (a.kind === b.kind ? a.name.localeCompare(b.name, undefined, { numeric: true }) : a.kind === "folder" ? -1 : 1));
+  }
+
+  /**
+   * The whole drive, decrypted here. Searching and adding up happen on this
+   * list, so the server never sees a search.
+   */
+  async index(): Promise<IndexedItem[]> {
+    const nodes = await this.api.index();
+    const at = new Map(nodes.map((n) => [n.id, n]));
+    const done = new Map<string, IndexedItem | null>();
+    const place = (n: IndexNode): IndexedItem | null => {
+      const have = done.get(n.id);
+      if (have !== undefined) return have;
+      done.set(n.id, null); // a parent loop would be a lying server; it ends here
+      const up = n.id === this.rootId ? undefined : at.get(n.parentId);
+      const above = up && place(up);
+      if (n.id !== this.rootId && !above) return null;
+      try {
+        const wrapper = up ? this.nodeKeys.get(up.id) : this.accountKey;
+        if (!wrapper) throw new IntegrityError("no key");
+        this.remember(n, unwrapNodeKey(wrapper, n.wrappedKey, n.id, up ? up.id : this.me.id));
+      } catch {
+        this.nodeKeys.delete(n.id);
+      }
+      const grants = n.grants.map((g) => ({ user: g.user, role: g.role, createdAt: g.createdAt, known: this.known(g.user) }));
+      const readers = new Map<string, IndexedItem["readers"][number]>((above?.readers ?? []).map((r) => [r.user.id, { ...r, via: r.via ?? { id: above!.id, name: above!.name } }]));
+      for (const g of grants) if (readers.get(g.user.id)?.role !== "editor") readers.set(g.user.id, { user: g.user, role: g.role, via: null });
+      const item: IndexedItem = {
+        ...this.view(n), createdAt: n.createdAt, versions: n.versions, storedBytes: n.storedBytes,
+        path: above ? [...above.path, { id: above.id, name: above.name }] : [],
+        trashed: n.trashedAt !== null || !!above?.trashed,
+        grants, readers: [...readers.values()],
+      };
+      done.set(n.id, item);
+      return item;
+    };
+    return nodes.map(place).filter((i): i is IndexedItem => i !== null && i.id !== this.rootId);
   }
 
   async shared(): Promise<Item[]> {
@@ -605,8 +702,8 @@ export class Vault {
     const plain = new PlainHasher();
     const inflight = new Set<Promise<void>>();
     let failed: unknown = null;
-    let done = 0;
-    progress?.(0, u.chunkCount);
+    let done = 0, sealed = 0;
+    progress?.(0, u.chunkCount, { sealed: 0 });
     for (let i = 0; i < u.chunkCount && !failed; i++) {
       signal?.throwIfAborted();
       const data = new Uint8Array(await file.slice(i * u.chunkSize, Math.min(file.size, (i + 1) * u.chunkSize)).arrayBuffer());
@@ -614,11 +711,13 @@ export class Vault {
       const chunk = cipher.encrypt(i, data);
       const hash = await digest.add(i, chunk);
       if (u.received[i] === hash) {
-        progress?.(++done, u.chunkCount);
+        progress?.(++done, u.chunkCount, { sealed: i + 1 });
         continue;
       }
+      sealed = i + 1;
+      progress?.(done, u.chunkCount, { sealed });
       const p: Promise<void> = withRetry(() => this.api.putChunk(u.id, i, chunk, hash, signal), signal)
-        .then(() => progress?.(++done, u.chunkCount), (e: unknown) => { failed ??= e; })
+        .then(() => progress?.(++done, u.chunkCount, { sealed }), (e: unknown) => { failed ??= e; })
         .finally(() => inflight.delete(p));
       inflight.add(p);
       if (inflight.size >= PARALLEL) await Promise.race(inflight);
@@ -626,6 +725,7 @@ export class Vault {
     await Promise.all(inflight);
     if (failed) throw failed;
     signal?.throwIfAborted();
+    progress?.(done, u.chunkCount, { sealed: u.chunkCount, signing: true });
     const meta: ContentMeta = { size: file.size, mime: file.type || "application/octet-stream", mtime: file.lastModified, hash: plain.digest() };
     const encMeta = encryptMeta(contentKey, meta, u.nodeId, u.contentId);
     const base = {
@@ -925,6 +1025,19 @@ export class Vault {
     const r = recoveryPack(this.accountKey, this.me.id);
     await this.api.changeRecoveryKey(await this.currentSecret(current), r.pack);
     return r.recoveryKey;
+  }
+
+  /**
+   * Proves that a recovery key opens this account, without using it up. The
+   * server hands out the locked account key, and the comparison happens here.
+   */
+  async checkRecoveryKey(typed: string): Promise<void> {
+    const k = recoveryKeys(parseRecoveryKey(typed));
+    const start = await this.api.recoverStart(this.me.email, k.authSecret);
+    const key = unwrapAccountKey(k.kek, start.wrappedKey, "recovery", this.me.id);
+    const same = sodium.memcmp(key, this.accountKey);
+    sodium.memzero(key);
+    if (!same) throw new IntegrityError("This key opens a different account key than the one in use.");
   }
 
   /** For MFA changes, which the server guards with the current password. */

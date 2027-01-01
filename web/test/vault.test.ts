@@ -81,6 +81,14 @@ describe("accounts", () => {
     expect(await text(await unlock(c.api, "brand new pass", { memory: c.memory }), id)).toBe("recovered");
   });
 
+  it("checks a recovery key without using it up", async () => {
+    const u = await server.user("checks-key@example.com"), other = await server.user("other-key@example.com");
+    await u.vault.checkRecoveryKey(u.recoveryKey.toLowerCase());
+    await u.vault.checkRecoveryKey(u.recoveryKey);
+    await denied(u.vault.checkRecoveryKey(other.recoveryKey), 401);
+    await recoverAccount(u.api, u.email, u.recoveryKey, "the key still works after checks", FAST_KDF);
+  });
+
   it("revokes a single device", async () => {
     const c = server.client();
     await signIn(c.api, carol.email, PASSWORD);
@@ -139,6 +147,71 @@ describe("files and folders", () => {
     expect(await text(v, id, 2)).toBe("two");
     expect((await v.versions(id)).map((x) => [x.number, x.restoredFrom])).toEqual([[3, 1], [2, null], [1, null]]);
     expect(await v.verifyFile(id)).toMatchObject({ versions: 3, chunks: 2 });
+  });
+});
+
+describe("the index of a drive", () => {
+  it("lists everything with its place, versions, space and readers, and nothing of anyone else", async () => {
+    const dora = await server.user("dora@example.com"), emil = await server.user("emil@example.com");
+    const v = dora.vault;
+    const outer = await v.createFolder(v.rootId, "House"), inner = await v.createFolder(outer, "Papers");
+    const file = await put(v, "deed.txt", "first", inner);
+    await v.uploadVersion(file, fileOf("deed.txt", "second, longer"));
+    const gone = await v.createFolder(v.rootId, "Old");
+    const below = await put(v, "below.txt", "x", gone);
+    await v.trash(gone);
+    await v.share(outer, (await v.findPerson(emil.email)).person, "editor");
+    const all = await v.index(), at = (id: string) => all.find((i) => i.id === id)!;
+    expect(all.map((i) => i.name).sort()).toEqual(["House", "Old", "Papers", "below.txt", "deed.txt"]);
+    expect(at(file)).toMatchObject({ kind: "file", size: 14, version: 2, versions: 2, storedBytes: 5 + 14 + 2 * 40, trashed: false });
+    expect(at(file).path.map((p) => p.name)).toEqual(["My files", "House", "Papers"]);
+    expect(at(outer).grants).toMatchObject([{ user: { email: emil.email }, role: "editor", known: "seen" }]);
+    // Sharing a folder opens what is in it, and the strongest right on the way down counts.
+    expect(at(outer).readers).toMatchObject([{ user: { email: emil.email }, role: "editor", via: null }]);
+    expect(at(file).grants).toEqual([]);
+    expect(at(file).readers).toMatchObject([{ user: { email: emil.email }, role: "editor", via: { id: outer, name: "House" } }]);
+    await v.share(file, (await v.findPerson(emil.email)).person, "viewer");
+    expect((await v.index()).find((i) => i.id === file)!.readers).toMatchObject([{ role: "editor", via: { name: "House" } }]);
+    expect(at(below).readers).toEqual([]);
+    expect(at(below)).toMatchObject({ trashed: true, trashedAt: null });
+    expect(await emil.vault.index()).toEqual([]);
+    // A second unlock starts without any keys and gets the same list.
+    expect((await (await unlock(dora.api, PASSWORD, { memory: dora.memory })).index()).map((i) => i.name)).toEqual(all.map((i) => i.name));
+  });
+
+  it("marks what the server altered and flags a changed public key", async () => {
+    const fay = await server.user("fay@example.com"), gus = await server.user("gus@example.com");
+    const a = await put(fay.vault, "a.txt", "a"), b = await put(fay.vault, "b.txt", "b");
+    await fay.vault.share(a, (await fay.vault.findPerson(gus.email)).person, "viewer");
+    type Answer = { nodes: { id: string; encName: string; grants: { user: { boxPublic: string } }[] }[] };
+    const swap = (body: Answer) => {
+      const [x, y] = [body.nodes.find((n) => n.id === a)!, body.nodes.find((n) => n.id === b)!];
+      [x.encName, y.encName] = [y.encName, x.encName];
+      x.grants[0].user.boxPublic = b64(randomBytes(32));
+      return body;
+    };
+    const seen = await lying(fay.client, /\/api\/index$/, swap, () => fay.vault.index());
+    expect(seen.map((i) => !!i.problem)).toEqual([true, true]);
+    expect(seen.find((i) => i.id === a)!.grants[0].known).toBe("changed");
+    // Items that hang below each other in a circle are left out instead of looping for ever.
+    const loop = (body: { nodes: { id: string; parentId: string }[] }) => ({ nodes: body.nodes.map((n) => (n.id === a ? { ...n, parentId: b } : n.id === b ? { ...n, parentId: a } : n)) });
+    expect(await lying(fay.client, /\/api\/index$/, loop as never, () => fay.vault.index())).toEqual([]);
+  });
+
+  it("keeps pinned items and saved filters in the encrypted state, next to the contacts", async () => {
+    const { vault: v, api, memory } = bob;
+    const before = v.contacts().length;
+    await v.setPin("one", true);
+    await v.setPin("two", true);
+    await v.setPin("one", false);
+    await v.saveView({ name: "Big ones", query: "min=1000000" });
+    const again = await unlock(api, PASSWORD, { memory });
+    expect(again.pins()).toEqual(["two"]);
+    expect(again.views()).toEqual([{ name: "Big ones", query: "min=1000000" }]);
+    expect(again.contacts()).toHaveLength(before);
+    await again.dropView("Big ones");
+    expect(again.views()).toEqual([]);
+    expect(JSON.stringify(server.captured.filter((c) => c.url.endsWith("/state")).map((c) => c.body.toString()))).not.toContain("Big ones");
   });
 });
 

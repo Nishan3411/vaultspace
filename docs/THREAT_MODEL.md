@@ -22,7 +22,7 @@ This is not hidden, and a design that hid it would be a different product:
 - the shape of the folder tree, including which items are files and which are folders
 - the approximate size of every file (exact ciphertext size), the number of versions, and when each changed
 - the length of names, rounded up to 32 bytes
-- when a file is downloaded, and by whom
+- when a file is downloaded, and by whom. A preview, and a picture in the grid, is a download.
 - TOTP secrets. The server has to compute the code. They are encrypted with a server key that the server holds.
 
 ## Attackers considered
@@ -93,7 +93,7 @@ A link gives one version of one file to whoever holds the whole address. The sec
 - **Cross-site requests:** `SameSite=Strict` cookie, a CSRF token on every state-changing request, and a check of `Origin` and `Sec-Fetch-Site`.
 - **Session theft:** `HttpOnly` cookie, only a hash of the token is stored, sessions expire and can be signed out per device. A stolen session shows ciphertext; the keys need the password.
 - **An opened laptop:** keys live only in memory. Reload, 15 idle minutes, or Lock removes them. JavaScript cannot guarantee that no copy remains in memory.
-- **Files from strangers:** downloads are saved, never displayed inside the site.
+- **Files from strangers:** a preview shows a file inside the page, so it is limited to kinds that cannot run anything. The type is taken from a fixed list and not from the file. Pictures, SVG included, appear as `<img>`, where scripts do not run. PDF pages are painted on a canvas by pdf.js, without forms and without scripts. Text, tables and Markdown become plain elements; HTML in them is shown as text. The policy allows `blob:` for pictures, sound and video, not for scripts, frames or documents. Everything else can only be downloaded. A flaw in the browser's picture or video decoder, or in pdf.js, would still be reached this way.
 
 ### Guessing passwords online
 

@@ -24,13 +24,13 @@ export default function RegisterPage() {
       <Door title="One key to keep" text="This recovery key was made on your device. The server only has a hash that can recognise it, not the key itself.">
         <div className="door-form">
           <h2>Save your recovery key</h2>
-          <RecoveryKeyCard value={made.recoveryKey} email={made.vault.me.email} cta="Open my vault" onSaved={() => void open(made.vault).then(() => router.replace("/drive"))} />
+          <RecoveryKeyCard value={made.recoveryKey} email={made.vault.me.email} cta="Open my vault" onSaved={() => void open(made.vault).then(() => router.replace("/home"))} />
         </div>
       </Door>
     );
   }
   return (
-    <Door title="Keys are made here, not there" text="Your browser stretches the password with Argon2id and creates your encryption and signing keys. They leave this device only in encrypted form.">
+    <Door busy={busy} title="Keys are made here, not there" text="Your browser stretches the password with Argon2id and creates your encryption and signing keys. They leave this device only in encrypted form.">
       <form className="door-form" noValidate onSubmit={(e) => {
         e.preventDefault();
         setTried(true);

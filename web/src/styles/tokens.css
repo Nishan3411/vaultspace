@@ -1,0 +1,80 @@
+/* The look of the app and of the site in ../site, which imports this file.
+   Two rules hold everywhere. Brass is for keys and secrets: what only you hold.
+   Green is for what this browser has checked. Neither is used for decoration. */
+:root {
+  --display: "Bodoni Moda Variable", "Bodoni 72", Didot, "Times New Roman", serif;
+  --sans: "Manrope Variable", system-ui, sans-serif;
+  --mono: "IBM Plex Mono", ui-monospace, Menlo, monospace;
+  --t-xs: 0.75rem;
+  --t-s: 0.8125rem;
+  --t-m: 0.9375rem;
+  --t-l: 1.125rem;
+  --t-xl: 1.5rem;
+  --t-2xl: 2.375rem;
+  --s1: 4px;
+  --s2: 8px;
+  --s3: 12px;
+  --s4: 16px;
+  --s5: 24px;
+  --s6: 32px;
+  --s7: 48px;
+  --radius: 4px;
+  --quick: 140ms;
+  --ui: 240ms;
+  --panel: 320ms;
+  --door: 1100ms;
+  --ease: cubic-bezier(0.2, 0.7, 0.2, 1);
+  --heavy: cubic-bezier(0.7, 0, 0.18, 1);
+  /* The door is the same metal in both themes. */
+  --steel: #1c1f1d;
+  --steel-2: #242725;
+  --steel-3: #343937;
+  --metal: #a9aeab;
+  --steel-ink: #f1efea;
+  --steel-soft: #b3b8b4;
+  --brass-fill: #ba9865;
+  --brass-hi: #e2c898;
+  --on-brass: #1a140a;
+}
+:root,
+[data-theme] {
+  color-scheme: light dark;
+  --page: light-dark(#f5f3ef, #101211);
+  --surface: light-dark(#fdfcfa, #181b19);
+  --raised: light-dark(#ffffff, #212523);
+  --sunk: light-dark(#ebe8e2, #0b0d0c);
+  --hover: light-dark(#ece9e3, #1f2321);
+  --chosen: light-dark(#e0e6e2, #22302b);
+  --line: light-dark(#dedad2, #2a2e2c);
+  --line-strong: light-dark(#7d7f79, #767d79);
+  --ink: light-dark(#171a18, #f0eee9);
+  --ink-2: light-dark(#555a56, #a9aeab);
+  --action: light-dark(#242725, #f0eee9);
+  --on-action: light-dark(#ffffff, #141715);
+  --action-hover: light-dark(#3a403d, #ffffff);
+  --key: light-dark(#77582a, #d3b27e);
+  --key-soft: light-dark(#f1e7d6, #2f2718);
+  --ok: light-dark(#35594e, #8fbfae);
+  --ok-fill: light-dark(#456c60, #6d9d8c);
+  --ok-soft: light-dark(#dfe9e4, #1b2b25);
+  --bad: light-dark(#9c3022, #f19a89);
+  --bad-fill: light-dark(#a93a2b, #c9604e);
+  --bad-soft: light-dark(#f7e2dc, #38201b);
+  --warn: light-dark(#735100, #e3c267);
+  --warn-soft: light-dark(#f6ebcb, #302813);
+  --focus: light-dark(#2d5f9e, #8bb8f0);
+  --shade: light-dark(rgb(23 26 24 / 0.13), rgb(0 0 0 / 0.55));
+  --veil: light-dark(rgb(23 26 24 / 0.42), rgb(0 0 0 / 0.62));
+  /* Kinds of files, also used for the storage chart. Always next to a name. */
+  --k-picture: light-dark(#3f7a68, #7cbba6);
+  --k-document: light-dark(#4a5f8a, #93abd9);
+  --k-sheet: light-dark(#6b7430, #b3bd6c);
+  --k-sound: light-dark(#8a4f6f, #d495b6);
+  --k-video: light-dark(#a0562f, #e09a70);
+  --k-text: light-dark(#5d6661, #a9b3ae);
+  --k-archive: light-dark(#6d5896, #b4a0dc);
+  --k-other: light-dark(#8b8f8a, #7e8581);
+}
+[data-theme="light"] { color-scheme: light; }
+[data-theme="dark"] { color-scheme: dark; }
+@media (prefers-reduced-motion: reduce) { :root { --quick: 0ms; --ui: 0ms; --panel: 0ms; --door: 0ms; } }

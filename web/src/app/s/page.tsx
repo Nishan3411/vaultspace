@@ -48,7 +48,7 @@ export default function SharedLinkPage() {
   });
 
   return (
-    <Door title="Someone shared a file with you" text="The key is in the part of the address after the # sign, which browsers do not send. This page decrypts and checks the file here.">
+    <Door busy={busy} title="Someone shared a file with you" text="The key is in the part of the address after the # sign, which browsers do not send. This page decrypts and checks the file here.">
       <div className="door-form">
         {broken ? (
           <><h2>This link does not work</h2><Notice kind="bad"><p>{broken}</p></Notice></>

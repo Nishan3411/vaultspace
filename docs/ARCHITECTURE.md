@@ -6,7 +6,9 @@ One Go binary serves a static web application and a JSON API. All cryptography t
 web/src/lib/crypto    pure functions: keys, chunks, manifests, links, audit chain
 web/src/lib/vault.ts  the client: key tree, uploads, sharing, rotation, verification
 web/src/lib/api.ts    typed HTTP calls
-web/src/app           pages; they only ever talk to vault.ts and api.ts
+web/src/app           pages
+web/src/views         what the pages show; they only ever talk to vault.ts and api.ts
+site                  public site; uses the crypto code, components and colours of web
 internal/server       routes, sessions, authorisation, uploads, links
 internal/audit        hash chain and SentinelX forwarding
 internal/blob         storage interface and the disk implementation
@@ -23,7 +25,7 @@ recovery key (160 random bits) -+--> recovery login secret
 
 account key (random)      wrapped by the password KEK and, separately, by the recovery KEK
   |-- identity: Ed25519 signing key, X25519 encryption key
-  |-- contacts and link secrets (encrypted state)
+  |-- contacts, pins and saved filters, link secrets (encrypted state)
   `-- root folder key
         `-- folder key, wrapped by its parent folder's key
               `-- file key, wrapped by its folder's key
@@ -75,6 +77,18 @@ Keys of other people come from the server, so they are pinned at first sight ins
 **Removing someone** has two steps. The server deletes the grant, which ends access at once. Then the owner's client gives new keys to the item and everything below: it decrypts names and content keys, wraps them under fresh keys, and seals the new item key for the people who remain. The server accepts the result only if it covers exactly the current subtree at the expected key generations; otherwise the client starts over. If the browser is closed in between, the item stays marked `rotation_due`; the interface shows "Keys need replacing" with an action that finishes the job. Moving an item out of a shared folder replaces its keys in the same way.
 
 Chunks are not encrypted again. [The threat model](THREAT_MODEL.md) says what that means.
+
+## Search and overview
+
+`GET /api/index` returns the caller's whole drive in one answer: every item with its encrypted name and wrapped keys, its grants, the number of its versions and the space they take. The browser walks the tree from the root, unwraps each key with that of the folder above, and keeps the names in memory. Search, filters, storage figures and the overview are computed from that list. The server learns that the list was fetched, not what somebody looked for.
+
+"Who can open it" follows the access rule of the server: a grant on a folder reaches everything below it, and if somebody has several, the strongest counts. `readers` in `vault.ts` computes this for every item and names the folder through which a person gets in.
+
+The list covers the caller's own drive. Items of other people are listed folder by folder, as before.
+
+## Previews
+
+A preview is a complete download with all its checks. Only then does the page get an address (`blob:`) for the bytes. What can appear is limited to kinds that cannot run anything; the [threat model](THREAT_MODEL.md) lists the rules. Small pictures for the grid are made in the browser and kept in memory until the vault locks. They are not stored on the server, because that would tell it which files are pictures.
 
 ## Concurrency
 

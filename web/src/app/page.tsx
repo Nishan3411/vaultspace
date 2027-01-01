@@ -41,7 +41,7 @@ export default function SignInPage() {
   const [mfa, setMfa] = useState<{ token: string; methods: MfaMethod[] } | null>(null);
   const { busy, error, run, setError } = useAction();
 
-  useEffect(() => { if (status === "open" || status === "locked") router.replace("/drive"); }, [status, router]);
+  useEffect(() => { if (status === "open" || status === "locked") router.replace("/home"); }, [status, router]);
 
   const finish = async (a: LoginAnswer) => {
     if (a.status === "mfa") {
@@ -49,11 +49,11 @@ export default function SignInPage() {
       return;
     }
     await unlock(password);
-    router.replace("/drive");
+    router.replace("/home");
   };
 
   return (
-    <Door title="Files the server cannot read" text="VaultSpace encrypts files, names and keys in this browser before anything is uploaded." extra={<WhatTheServerHolds />}>
+    <Door busy={busy} title="Files the server cannot read" text="VaultSpace encrypts files, names and keys in this browser before anything is uploaded." extra={<WhatTheServerHolds />}>
       {status === "loading" || info ? <Loading what="Checking your session" /> : mfa ? (
         <SecondStep methods={mfa.methods} busy={busy} error={error} clear={() => setError("")} back={() => { setMfa(null); setError(""); }}
           passkey={() => run(async () => {
@@ -91,7 +91,7 @@ function SecondStep({ methods, busy, error, passkey, code, back, clear }: {
       {method === "recovery-code" && <Field key="r" label="Recovery code" autoComplete="off" required autoFocus value={value} onChange={(e) => setValue(e.target.value)} hint="One of the ten codes you saved when you set up the second factor." />}
       {error && <Notice kind="bad"><p>{error}</p></Notice>}
       <Button type="submit" className="primary wide" busy={busy}>{method === "passkey" ? "Use passkey" : "Continue"}</Button>
-      <div className="stack tight">
+      <div className="stack close">
         {methods.filter((m) => m !== method).map((m) => (
           <Button key={m} className="wide" icon={m === "passkey" ? <ScanFace size={18} /> : m === "totp" ? <Smartphone size={18} /> : <KeyRound size={18} />} onClick={() => { setMethod(m); setValue(""); clear(); }}>{LABEL[m]}</Button>
         ))}

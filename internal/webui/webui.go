@@ -25,7 +25,9 @@ var inlineScript = regexp.MustCompile(`(?s)<script(?:\s[^>]*)?>(.*?)</script>`)
 
 // policy allows scripts from this origin plus exactly the inline scripts that
 // the build produced, by hash. There is no 'unsafe-inline' and no 'unsafe-eval';
-// 'wasm-unsafe-eval' only permits compiling libsodium's WebAssembly.
+// 'wasm-unsafe-eval' only permits compiling libsodium's WebAssembly. Pictures,
+// sound and video may come from blob: addresses, which is where a preview puts
+// bytes that this page decrypted and checked itself; documents and frames may not.
 func policy(html []byte) string {
 	hashes := map[string]bool{}
 	for _, m := range inlineScript.FindAllSubmatch(html, -1) {
@@ -40,7 +42,7 @@ func policy(html []byte) string {
 	}
 	sort.Strings(list)
 	script := strings.TrimSpace("script-src 'self' 'wasm-unsafe-eval' " + strings.Join(list, " "))
-	return "default-src 'none'; " + script + "; style-src 'self'; font-src 'self'; img-src 'self' data: blob:; " +
+	return "default-src 'none'; " + script + "; style-src 'self'; font-src 'self'; img-src 'self' data: blob:; media-src blob:; " +
 		"connect-src 'self'; manifest-src 'self'; form-action 'self'; base-uri 'none'; frame-ancestors 'none'; object-src 'none'"
 }
 

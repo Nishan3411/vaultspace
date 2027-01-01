@@ -3,6 +3,7 @@
 import { type ReactNode, useEffect, useRef, useState } from "react";
 import type { Label, Scene } from "~/scene/scene";
 import { BASE } from "./repo";
+import { webgl } from "@/lib/metal/able";
 
 const LAST = 7, LABELS = 20;
 const STAGES: { title: string; text: ReactNode; dark?: boolean }[] = [
@@ -42,7 +43,7 @@ export function Story() {
     };
     const start = async () => {
       try {
-        if (!document.createElement("canvas").getContext("webgl2")) throw new Error("no WebGL");
+        if (!webgl()) throw new Error("no graphics card");
         const { createScene } = await import("~/scene/scene");
         if (gone) return;
         const made = await createScene(cv, { still: calm, small: innerWidth < 760, onReady: () => setMode("live"), onFrame: write });
@@ -83,7 +84,7 @@ export function Story() {
   }, []);
 
   return (
-    <div className="story" ref={root} id="top" data-story data-mode={mode} data-here={here}>
+    <div className="story" ref={root} id="top" data-story data-mode={mode} data-here={mode === "none" ? undefined : here}>
       <div className="stage">
         {mode === "none" && <img className="poster" src={`${BASE}/poster.webp`} alt="A round vault door of brushed titanium in an ivory wall. Its wheel has two spokes that form a V, with a hub of brass." />}
         <canvas ref={canvas} aria-hidden="true" />
@@ -97,7 +98,8 @@ export function Story() {
           <p className="after"><a className="btn primary" href="#lock">Lock something now</a><a className="btn" href="#run">Run your own</a></p>
         </div>
       </section>
-      {STAGES.map((s, i) => <section className="chapter" key={s.title} data-theme={s.dark ? "dark" : "light"} data-off={(mode === "live" && here !== i + 1) || undefined}><div><h2>{s.title}</h2><p>{s.text}</p></div></section>)}
+      {/* The still picture is light, so the text on it stays dark. */}
+      {STAGES.map((s, i) => <section className="chapter" key={s.title} data-theme={s.dark && mode !== "none" ? "dark" : "light"} data-off={(mode === "live" && here !== i + 1) || undefined}><div><h2>{s.title}</h2><p>{s.text}</p></div></section>)}
     </div>
   );
 }

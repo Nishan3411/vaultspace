@@ -10,7 +10,7 @@ const problems = [];
 const sizes = [[1920, 1080], [1728, 1117], [1512, 982], [1440, 900], [1366, 768], [1280, 800], [1024, 768], [768, 1024], [430, 932], [390, 844], [375, 812]];
 const server = await serve({ port: Number(process.env.PORT ?? 7356), bin: process.env.VAULTSPACE_BIN });
 const { recoveryKey, ids, folders } = await fill(server);
-const browser = await chromium.launch({ args: process.platform === "darwin" ? ["--use-angle=metal", "--enable-gpu", "--ignore-gpu-blocklist"] : [], executablePath: process.env.CHROMIUM || undefined });
+const browser = await chromium.launch({ args: process.platform === "darwin" && !process.env.NO_GPU ? ["--use-angle=metal", "--enable-gpu", "--ignore-gpu-blocklist"] : [], executablePath: process.env.CHROMIUM || undefined });
 const base = server.origin;
 
 const watch = (page, where) => {
@@ -380,18 +380,22 @@ const start = async () => {
   });
   await step("with movement: the door opens once, and a small door leads to its file", async () => {
     const m = await open("/", { as: null, reducedMotion: "no-preference" });
-    await m.locator('.doorway[data-deep] canvas').waitFor();
+    // Without a graphics card the app shows its flat door and wall on purpose. With one, this check insists on 3D.
+    const name3 = await m.evaluate(() => { const gl = document.createElement("canvas").getContext("webgl2"); if (!gl) return "none"; const info = gl.getExtension("WEBGL_debug_renderer_info"); return String(gl.getParameter(info ? info.UNMASKED_RENDERER_WEBGL : gl.RENDERER)); });
+    const solid = !/^none$|swiftshader|llvmpipe|softpipe|software|basic render/i.test(name3), wall = `.wall[data-depth="${solid ? "deep" : "flat"}"]`;
+    if (solid) await m.locator('.doorway[data-deep] canvas').waitFor();
+    else console.log("No graphics card: the flat door and wall are checked, the 3D ones are not.");
     await m.getByLabel("Email").fill(PEOPLE.demo);
     await m.getByLabel("Password", { exact: true }).fill(PASSWORD);
     await m.getByRole("button", { name: "Sign in", exact: true }).click();
-    await m.locator('.opening[data-deep] canvas').waitFor();
+    await m.locator(solid ? '.opening[data-deep] canvas' : '.opening-leaf').waitFor();
     await m.locator(".opening").waitFor({ state: "detached" });
-    await m.locator('.wall[data-depth="deep"]').waitFor();
+    await m.locator(wall).waitFor();
     await go(m, "Storage");
     await m.getByRole("heading", { level: 1, name: "Storage" }).waitFor();
     expect(await m.locator(".opening").count() === 0, "the door opened again");
     await go(m, "Overview");
-    await m.locator('.wall[data-depth="deep"]').waitFor();
+    await m.locator(wall).waitFor();
     await m.locator(".wall [data-box]").nth(3).hover();
     const name = await m.locator(".wall-say strong").innerText();
     await m.locator(".wall [data-box]").nth(3).click();

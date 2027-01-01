@@ -2,19 +2,30 @@ import { expect } from "@playwright/test";
 
 export const pages = ["/", "/security/", "/docs/"];
 
+/** Without a graphics card the site shows flat pictures on purpose. With one, this check insists on 3D. */
+const card = async (page) => {
+  const name = await page.evaluate(() => { const gl = document.createElement("canvas").getContext("webgl2"); if (!gl) return "none"; const info = gl.getExtension("WEBGL_debug_renderer_info"); return String(gl.getParameter(info ? info.UNMASKED_RENDERER_WEBGL : gl.RENDERER)); });
+  const solid = !/^none$|swiftshader|llvmpipe|softpipe|software|basic render/i.test(name);
+  if (!solid) console.log("No graphics card: the flat pictures are checked, the 3D scenes are not.");
+  return solid;
+};
+
 /** Go through the door, lock a text and a file, change a bit, open it again, compare both views, ask who gets what, find the installation. */
 export async function task(page) {
   const sent = [];
   page.on("request", (r) => { if (r.postData() || /boat|harbour|big\.bin/.test(decodeURIComponent(r.url()) + JSON.stringify(r.headers()))) sent.push(`${r.method()} ${r.url()}`); });
   const story = page.locator("[data-story]");
-  await expect(story).toHaveAttribute("data-mode", "live", { timeout: 20_000 });
+  const solid = await card(page);
+  await expect(story).toHaveAttribute("data-mode", solid ? "live" : "none", { timeout: 20_000 });
   const ride = (stage) => page.evaluate((k) => { document.documentElement.style.scrollBehavior = "auto"; const e = document.querySelector("[data-story]"); scrollTo(0, e.offsetTop + (k / 7) * (e.offsetHeight - innerHeight)); }, stage);
   const names = story.locator(".names-3d");
-  await ride(5);
-  await expect(names.locator(".cipher").first()).toBeVisible();
-  await expect(names.getByText("Budget.csv")).toHaveCount(0);
-  await ride(7);
-  await expect(names.getByText("Budget.csv")).toBeVisible();
+  if (solid) {
+    await ride(5);
+    await expect(names.locator(".cipher").first()).toBeVisible();
+    await expect(names.getByText("Budget.csv")).toHaveCount(0);
+    await ride(7);
+    await expect(names.getByText("Budget.csv")).toBeVisible();
+  } else await expect(story.locator(".poster")).toBeVisible();
 
   const lock = page.locator("#lock");
   await lock.scrollIntoViewIfNeeded();

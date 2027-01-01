@@ -57,7 +57,7 @@ Defined in `web/src/styles/tokens.css`. The site imports that file.
 
 **The site says where it ends.** One of the six cases is a server that changes the application. The answer there is "exposed", three times.
 
-The scenes are drawn by code; there are no model files. They load when they come near the window, pause when hidden, stop when nothing moves, and lower their resolution if frames take too long. Without WebGL a still image or a flat version takes their place. The metal is made in `web/src/lib/metal`, because the application uses the same door; the camera move is in `site/scene`, and the steel plate and the two leaves are plain CSS in 3D.
+The scenes are drawn by code; there are no model files. They load when they come near the window, pause when hidden, stop when nothing moves, and lower their resolution if frames take too long. Without WebGL or without a graphics card a still image or a flat version takes their place. The metal is made in `web/src/lib/metal`, because the application uses the same door; the camera move is in `site/scene`, and the steel plate and the two leaves are plain CSS in 3D.
 
 ## Application
 

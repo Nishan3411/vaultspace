@@ -7,11 +7,12 @@ import { chromium } from "@playwright/test";
 import handler from "serve-handler";
 import { pages, task } from "./task.mjs";
 
+// NO_GPU=1 checks what computers without a graphics card see, such as those of GitHub.
 const sizes = [[1920, 1080], [1728, 1117], [1512, 982], [1440, 900], [1366, 768], [1280, 800], [1024, 768], [768, 1024], [430, 932], [390, 844], [375, 812]];
 const server = createServer((q, r) => handler(q, r, { public: "out", trailingSlash: true }));
 await new Promise((ok) => server.listen(0, "127.0.0.1", ok));
 const base = `http://127.0.0.1:${server.address().port}`;
-const browser = await chromium.launch({ args: process.platform === "darwin" ? ["--use-angle=metal"] : [] });
+const browser = await chromium.launch({ args: process.platform === "darwin" && !process.env.NO_GPU ? ["--use-angle=metal"] : [] });
 const problems = [];
 const open = async (path, options) => {
   const page = await (await browser.newContext(options)).newPage();
